@@ -1,0 +1,310 @@
+
+/* UNVOX ? Editorial landing experience */
+
+body:has(.landing) {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+body:has(.landing) .shell {
+  overflow: visible !important;
+}
+
+.uv-story {
+  --uv-cream: #ede9df;
+  --uv-muted: #a1b3ae;
+  --uv-lime: #d9ff63;
+  position: relative;
+  isolation: isolate;
+  background: #061819;
+  color: var(--uv-cream);
+  font-family: "DM Sans", Arial, sans-serif;
+  overflow: hidden;
+}
+
+.uv-story *, .uv-story *::before, .uv-story *::after {
+  box-sizing: border-box;
+}
+
+.uv-story::before {
+  content: "";
+  position: absolute;
+  width: 65vw;
+  height: 65vw;
+  max-width: 900px;
+  max-height: 900px;
+  right: -33vw;
+  top: 17%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #b4e87312, transparent 67%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.uv-story-wrap {
+  width: min(1370px, calc(100% - 11vw));
+  margin: auto;
+}
+
+.uv-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--uv-lime);
+}
+
+.uv-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.uv-story-intro {
+  padding: clamp(110px, 14vw, 220px) 0 clamp(110px, 13vw, 190px);
+  border-bottom: 1px solid #c3d6c01f;
+}
+
+.uv-story-title {
+  max-width: 1170px;
+  margin: 50px 0 42px;
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  font-weight: 400;
+  font-size: clamp(58px, 8.7vw, 148px);
+  line-height: .97;
+  letter-spacing: -.082em;
+}
+
+.uv-story-title em {
+  color: var(--uv-lime);
+  font-weight: 400;
+  font-style: normal;
+}
+
+.uv-story-lead {
+  max-width: 580px;
+  margin: 0 0 0 auto;
+  color: #b7c8c0;
+  font-size: clamp(18px, 2vw, 25px);
+  line-height: 1.65;
+  font-weight: 400;
+}
+
+.uv-story-section {
+  padding: clamp(100px, 12vw, 175px) 0;
+  border-bottom: 1px solid #c3d6c01f;
+}
+
+.uv-story-heading {
+  max-width: 900px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(44px, 6.5vw, 94px);
+  letter-spacing: -.065em;
+  font-weight: 400;
+  line-height: 1.06;
+  margin: 38px 0 32px;
+}
+
+.uv-story-heading span { color: var(--uv-lime); }
+
+.uv-story-description {
+  max-width: 560px;
+  color: var(--uv-muted);
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.uv-story-feature-grid {
+  margin-top: 90px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 1px;
+  background: #a9d2c129;
+  border: 1px solid #a9d2c129;
+}
+
+.uv-feature {
+  min-height: 345px;
+  padding: clamp(28px, 4vw, 65px);
+  background: #0a2021;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background .35s ease;
+}
+
+.uv-feature:hover { background: #10302e; }
+
+.uv-feature-number {
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: .15em;
+  color: var(--uv-lime);
+}
+
+.uv-feature h3 {
+  margin: 35px 0 12px;
+  font-size: clamp(32px, 3vw, 47px);
+  font-weight: 400;
+  letter-spacing: -.055em;
+}
+
+.uv-feature p {
+  color: #adc0b9;
+  font-size: 16px;
+  line-height: 1.75;
+  max-width: 390px;
+  margin: 0;
+}
+
+.uv-story-statement {
+  padding: 130px 0;
+  text-align: center;
+}
+
+.uv-story-statement p {
+  max-width: 1000px;
+  margin: auto;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(37px, 5.3vw, 76px);
+  line-height: 1.22;
+  letter-spacing: -.06em;
+}
+
+.uv-story-statement strong {
+  color: var(--uv-lime);
+  font-weight: 400;
+}
+
+.uv-story-utility {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 45px;
+  margin-top: 80px;
+}
+
+.uv-utility {
+  border-top: 1px solid #a6d4c55c;
+  padding-top: 26px;
+}
+
+.uv-utility .uv-utility-index {
+  color: var(--uv-lime);
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: .13em;
+}
+
+.uv-utility h3 {
+  margin: 48px 0 15px;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -.04em;
+}
+
+.uv-utility p {
+  max-width: 370px;
+  color: var(--uv-muted);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.uv-story-footer {
+  padding: 95px 0 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 30px;
+}
+
+.uv-story-footer strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(42px, 7vw, 100px);
+  letter-spacing: -.075em;
+  font-weight: 500;
+}
+
+.uv-story-footer span {
+  font-size: 12px;
+  color: #9cafa9;
+  letter-spacing: .1em;
+}
+
+@media (max-width: 750px) {
+  .uv-story-wrap { width: calc(100% - 42px); }
+  .uv-story-title { font-size: clamp(53px, 14vw, 94px); }
+  .uv-story-lead { margin-left: 0; }
+  .uv-story-feature-grid { grid-template-columns: 1fr; margin-top: 50px; }
+  .uv-feature { min-height: 270px; }
+  .uv-story-utility { grid-template-columns: 1fr; gap: 25px; }
+  .uv-story-statement { padding: 100px 0; }
+  .uv-story-footer { align-items: start; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uv-feature { transition: none; }
+}
+
+/* UNVOX FEATURE BACKGROUNDS */
+
+.uv-story-feature-grid .uv-feature {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #071e20 !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+.uv-story-feature-grid .uv-feature:nth-child(1) {
+  background-image:
+    linear-gradient(90deg, rgba(4,20,22,.94), rgba(4,20,22,.65)),
+    url('/unvox-live/feature-backgrounds/futuristic_teal_audio_wave_ribbons.png') !important;
+}
+
+.uv-story-feature-grid .uv-feature:nth-child(2) {
+  background-image:
+    linear-gradient(90deg, rgba(4,20,22,.94), rgba(4,20,22,.65)),
+    url('/unvox-live/feature-backgrounds/teal_topographic_ribbon_waves.png') !important;
+}
+
+.uv-story-feature-grid .uv-feature:nth-child(3) {
+  background-image:
+    linear-gradient(90deg, rgba(4,20,22,.94), rgba(4,20,22,.65)),
+    url('/unvox-live/feature-backgrounds/luminous_insight_mesh_in_teal.png') !important;
+}
+
+.uv-story-feature-grid .uv-feature:nth-child(4) {
+  background-image:
+    linear-gradient(90deg, rgba(4,20,22,.94), rgba(4,20,22,.65)),
+    url('/unvox-live/feature-backgrounds/luminous_teal_ribbon_spiral.png') !important;
+}
+
+.uv-story-feature-grid .uv-feature h3,
+.uv-story-feature-grid .uv-feature p,
+.uv-story-feature-grid .uv-feature-number {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 2px 12px rgba(0,0,0,.5);
+}
+
+/* DISTINCT VOICE AND ADAPT IMAGES */
+.uv-story-feature-grid > .uv-feature:nth-child(1) {
+  background:
+    linear-gradient(90deg, rgba(4,20,22,.93), rgba(4,20,22,.38)),
+    url('/unvox-live/feature-backgrounds/futuristic_teal_audio_wave_ribbons.png')
+    center / cover no-repeat !important;
+}
+
+.uv-story-feature-grid > .uv-feature:nth-child(2) {
+  background:
+    linear-gradient(90deg, rgba(4,20,22,.93), rgba(4,20,22,.38)),
+    url('/unvox-live/feature-backgrounds/teal_topographic_ribbon_waves.png')
+    center / cover no-repeat !important;
+}
+

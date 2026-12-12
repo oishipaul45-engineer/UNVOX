@@ -1,0 +1,79 @@
+
+/* UNVOX landing cleanup */
+
+/* Keep the existing image's tagline; remove duplicated HTML text */
+.landing .hero-copy {
+    display: none !important;
+}
+
+/* Show the complete landing artwork without stretching */
+.landing {
+    position: relative !important;
+    overflow: hidden !important;
+    isolation: isolate !important;
+}
+
+.landing .hero-photo {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background-size: contain !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Minimal, clean header */
+header.top {
+    background: #061819 !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    isolation: isolate !important;
+}
+
+header.top .brand {
+    flex-shrink: 0 !important;
+    margin-right: auto !important;
+}
+
+/* SENSE sits beside SOS instead of floating in the middle */
+header.top #uv-companion {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    margin-left: auto !important;
+    margin-right: clamp(110px, 9vw, 165px) !important;
+    flex-shrink: 0 !important;
+}
+
+header.top .account {
+    flex-shrink: 0 !important;
+}
+
+/* SOS remains outside the header DOM so page rerenders don't destroy it */
+html body #unvox-sos-trigger {
+    position: absolute !important;
+    top: 35px !important;
+    right: clamp(135px, 9.8vw, 190px) !important;
+    width: 91px !important;
+    min-width: 91px !important;
+    height: 35px !important;
+    min-height: 35px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    transform: none !important;
+}
+
+@media(max-width: 760px) {
+    header.top #uv-companion {
+        margin-right: 85px !important;
+    }
+    html body #unvox-sos-trigger {
+        right: 100px !important;
+        width: 70px !important;
+        min-width: 70px !important;
+    }
+}

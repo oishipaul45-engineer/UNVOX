@@ -1,0 +1,70 @@
+
+/* Preserve the existing compact SENSE appearance. */
+#uv-companion.uv-sense-engine {
+    width: max-content;
+    overflow: visible !important;
+    z-index: 90010;
+    font-family: inherit;
+}
+
+#uv-hf-trigger {
+    background: #123537;
+    color: #f3eee5;
+    border: 1px solid #668b88;
+    border-radius: 15px;
+    min-height: 40px;
+    padding: 10px 17px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    cursor: pointer;
+}
+
+#uv-hf-trigger[data-active="true"] {
+    border-color: #d9ff63;
+}
+
+#uv-hf-panel[hidden] {
+    display: none !important;
+}
+
+#uv-hf-panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: min(320px, 85vw);
+    padding: 20px;
+    box-sizing: border-box;
+    background: #092628;
+    color: #f3eee5;
+    border: 1px solid #537f7b;
+    border-radius: 18px;
+    box-shadow: 0 15px 45px #0008;
+}
+
+#uv-hf-panel button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    color: #f3eee5;
+    background: #153d3e;
+    border: 1px solid #537f7b;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+#uv-hf-panel p {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#uv-hf-panel small {
+    color: #b6cbc2;
+    line-height: 1.5;
+}
+
+#uv-companion button:focus-visible {
+    outline: 3px solid #d9ff63;
+    outline-offset: 3px;
+}

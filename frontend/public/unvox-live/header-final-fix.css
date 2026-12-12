@@ -1,0 +1,109 @@
+
+/* UNVOX ? one clean, floating navigation layout */
+
+html body header.top {
+    position: fixed !important;
+    inset: 0 0 auto 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    translate: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none !important;
+    z-index: 50000 !important;
+}
+
+html body #uv-dashboard-button {
+    position: fixed !important;
+    top: 30px !important;
+    left: 30px !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    z-index: 90000 !important;
+    pointer-events: auto !important;
+}
+
+/* SENSE: completely visible, same row as other controls */
+html body #uv-companion {
+    position: fixed !important;
+    top: 30px !important;
+    right: 340px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    z-index: 90010 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+}
+
+/* SOS: between SENSE and Sign in */
+html body .uv-floating-sos,
+html body #unvox-sos,
+html body #uv-sos-trigger {
+    position: fixed !important;
+    top: 30px !important;
+    right: 175px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    z-index: 90011 !important;
+    pointer-events: auto !important;
+}
+
+/* Account: far right, same vertical position */
+html body header.top .account {
+    position: fixed !important;
+    top: 30px !important;
+    right: 30px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    z-index: 90012 !important;
+    pointer-events: auto !important;
+}
+
+/* Never clip the floating controls */
+html body .shell,
+html body header.top,
+html body #uv-companion {
+    overflow: visible !important;
+}
+
+@media (max-width: 700px) {
+    html body #uv-dashboard-button {
+        top: 15px !important;
+        left: 10px !important;
+    }
+
+    html body #uv-companion {
+        top: 90px !important;
+        right: 250px !important;
+    }
+
+    html body .uv-floating-sos,
+    html body #unvox-sos,
+    html body #uv-sos-trigger {
+        top: 90px !important;
+        right: 125px !important;
+    }
+
+    html body header.top .account {
+        top: 15px !important;
+        right: 10px !important;
+    }
+}

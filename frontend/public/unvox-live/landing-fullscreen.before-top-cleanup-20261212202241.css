@@ -1,0 +1,206 @@
+
+/* FULLSCREEN LANDING OVERRIDE */
+
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #061819 !important;
+}
+
+/* only affect the landing screen */
+body:has(section.landing) {
+  overflow-x: hidden !important;
+}
+
+/* remove outer header box look */
+body:has(section.landing) header.top {
+  position: fixed !important;
+  inset: 0 0 auto 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+  z-index: 50 !important;
+}
+
+/* hide outer left brand + outer nav, because the hero already has them */
+body:has(section.landing) header.top .brand,
+body:has(section.landing) header.top .nav {
+  display: none !important;
+}
+
+/* keep only floating controls */
+body:has(section.landing) #uv-companion,
+body:has(section.landing) .account {
+  pointer-events: auto !important;
+  position: fixed !important;
+  top: 22px !important;
+  z-index: 60 !important;
+  margin: 0 !important;
+}
+
+body:has(section.landing) #uv-companion {
+  right: 320px !important;
+}
+
+body:has(section.landing) .account {
+  right: 34px !important;
+}
+
+/* floating SOS */
+body:has(section.landing) #unvox-sos-trigger {
+  position: fixed !important;
+  top: 22px !important;
+  right: 170px !important;
+  z-index: 61 !important;
+}
+
+/* FULL PAGE HERO */
+body:has(section.landing) section.landing {
+  position: relative !important;
+  display: block !important;
+  width: 100vw !important;
+  min-height: 100vh !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #061819 !important;
+}
+
+/* make the artwork fill the whole screen */
+body:has(section.landing) section.landing .hero-photo {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100vh !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 1 !important;
+}
+
+/* support img/picture/video if present */
+body:has(section.landing) section.landing .hero-photo img,
+body:has(section.landing) section.landing .hero-photo picture,
+body:has(section.landing) section.landing .hero-photo video,
+body:has(section.landing) section.landing .hero-photo canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* remove duplicate html text/button overlays */
+body:has(section.landing) section.landing .hero-copy,
+body:has(section.landing) section.landing .hero-actions {
+  display: none !important;
+}
+
+/* remove any extra framing around the landing */
+body:has(section.landing) main.shell,
+body:has(section.landing) #app {
+  background: #061819 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* mobile */
+@media (max-width: 900px) {
+  body:has(section.landing) #uv-companion {
+    right: 250px !important;
+    top: 18px !important;
+  }
+
+  body:has(section.landing) #unvox-sos-trigger {
+    right: 130px !important;
+    top: 18px !important;
+  }
+
+  body:has(section.landing) .account {
+    right: 20px !important;
+    top: 18px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  body:has(section.landing) #uv-companion {
+    right: 205px !important;
+    transform: scale(.92) !important;
+    transform-origin: top right !important;
+  }
+
+  body:has(section.landing) #unvox-sos-trigger {
+    right: 104px !important;
+    transform: scale(.9) !important;
+    transform-origin: top right !important;
+  }
+
+  body:has(section.landing) .account {
+    right: 12px !important;
+    transform: scale(.92) !important;
+    transform-origin: top right !important;
+  }
+}
+
+
+/* UNVOX NAVIGATION RESTORE START */
+
+/* Keep the fullscreen artwork, without a header box. */
+body:has(.landing) header.top {
+    background: transparent !important;
+    pointer-events: none !important;
+}
+
+/* Restore the clickable UNVOX logo. */
+body:has(.landing) header.top .brand {
+    display: flex !important;
+    position: fixed !important;
+    top: 22px !important;
+    left: 30px !important;
+    margin: 0 !important;
+    z-index: 100 !important;
+    pointer-events: auto !important;
+}
+
+/* Restore the existing slide-out dashboard. */
+body:has(.landing) header.top .nav {
+    display: flex !important;
+    pointer-events: auto !important;
+}
+
+/* Sidebar must appear above its dark backdrop. */
+body.unvox-nav-open header.top {
+    z-index: 100001 !important;
+}
+
+/* Restore the original Enter UNVOX action. */
+body:has(.landing) .landing .hero-actions {
+    display: flex !important;
+    position: absolute !important;
+    z-index: 10 !important;
+    pointer-events: auto !important;
+}
+
+/* Sidebar is still controlled by dashboard-nav.js. */
+body:has(.landing):not(.unvox-nav-open) header.top .nav {
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+}
+
+/* UNVOX NAVIGATION RESTORE END */

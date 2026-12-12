@@ -1,0 +1,7 @@
+[
+ {"id":"sample-1","category":"Missing ramp","description":"Wheelchair users cannot enter the library because there is no ramp at the main entrance","location":"Demo Library"},
+ {"id":"sample-2","category":"Missing ramp","description":"No wheelchair ramp at the main library entrance makes access difficult","location":"Demo Library"},
+ {"id":"sample-3","category":"Broken lift","description":"The elevator has stopped working on the third floor","location":"Demo Library"},
+ {"id":"sample-4","category":"Missing ramp","description":"There is no wheelchair ramp to reach the health centre entrance","location":"Demo Health Centre"},
+ {"id":"sample-5","category":"Broken lift","description":"Lift is broken and people cannot reach upper floors","location":"Demo Library"}
+]

@@ -1,0 +1,98 @@
+
+/* UNVOX ? consistent floating navigation across sections */
+
+/* The header is a transparent positioning layer, not a box. */
+html body header.top {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none !important;
+    z-index: 1000 !important;
+}
+
+/* Keep the one working UNVOX dashboard trigger. */
+html body #uv-dashboard-button {
+    position: fixed !important;
+    top: 23px !important;
+    left: 30px !important;
+    right: auto !important;
+    transform: none !important;
+    z-index: 90000 !important;
+    pointer-events: auto !important;
+}
+
+/* Align the three controls in one horizontal row. */
+html body #uv-companion {
+    position: fixed !important;
+    top: 26px !important;
+    right: 390px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    z-index: 90010 !important;
+    pointer-events: auto !important;
+}
+
+html body .uv-floating-sos {
+    position: fixed !important;
+    top: 26px !important;
+    right: 230px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    z-index: 90011 !important;
+    pointer-events: auto !important;
+}
+
+html body header.top .account {
+    position: fixed !important;
+    top: 26px !important;
+    right: 30px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    z-index: 90012 !important;
+    pointer-events: auto !important;
+}
+
+/* Avoid a second, empty header band. */
+html body header.top::before,
+html body header.top::after {
+    display: none !important;
+}
+
+/* Smaller screens: compact placement, without modifying page artwork. */
+@media (max-width: 750px) {
+    html body #uv-dashboard-button {
+        left: 8px !important;
+        top: 12px !important;
+    }
+
+    html body #uv-companion {
+        top: 82px !important;
+        right: 190px !important;
+    }
+
+    html body .uv-floating-sos {
+        top: 82px !important;
+        right: 95px !important;
+    }
+
+    html body header.top .account {
+        top: 12px !important;
+        right: 8px !important;
+    }
+}

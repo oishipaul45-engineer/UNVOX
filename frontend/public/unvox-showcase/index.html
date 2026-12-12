@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#041e1e" />
+  <title>UNVOX — Visual Direction Preview</title>
+  <link rel="stylesheet" href="showcase.css" />
+</head>
+<body>
+  <main id="showcase" class="showcase" aria-label="UNVOX design reference preview">
+    <div class="art" id="art" aria-hidden="true"></div>
+    <div id="hotspots" class="hotspots" aria-label="Preview navigation"></div>
+    <div class="preview-note">VISUAL PROTOTYPE <span>·</span> reference artwork, not live 3D</div>
+    <a class="app-link" href="/" aria-label="Return to working UNVOX app">↗ Working app</a>
+    <div id="status" role="status" class="status" aria-live="polite"></div>
+  </main>
+  <dialog id="panel" class="panel">
+    <form method="dialog"><button class="close" aria-label="Close panel">✕</button></form>
+    <p class="eyebrow" id="panelLabel">UNVOX PREVIEW</p>
+    <h2 id="panelTitle">Communication</h2>
+    <p id="panelDescription"></p>
+    <div id="panelContent"></div>
+    <p class="disclaimer">This page previews the approved visual design. Use “Working app” for authenticated features and Geniffy memory.</p>
+  </dialog>
+  <script type="module" src="showcase.js"></script>
+</body>
+</html>

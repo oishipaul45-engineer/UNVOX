@@ -1,0 +1,55 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+*.sqlite3
+*.sqlite3-*
+.pytest_cache/
+
+# Local validation artifacts
+.npm-cache/
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo
+
+.npm-cache/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# UNVOX - Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+dist/
+.vercel/
+
+# Credentials and private data
+.env
+.env.*
+!.env.example
+keys.json
+helpers.json
+tunnel-url.txt
+*.pem
+*.key
+*.db
+*.sqlite
+*.sqlite3
+
+# Local RELAY configuration
+community-qr.svg
+community-qr.html
+community-qr-runtime.js
+
+# Backups and logs
+*.backup*
+*.bak
+*.session-backup
+*.qr-backup
+*.log

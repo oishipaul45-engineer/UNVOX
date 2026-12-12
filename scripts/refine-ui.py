@@ -1,0 +1,15 @@
+﻿from pathlib import Path
+p=Path('frontend/src/App.tsx')
+s=p.read_text(encoding='utf-8-sig')
+s=s.replace('aria-label="High contrast"','aria-label={`High contrast: ${contrast ? "On" : "Off"}`}')
+s=s.replace('aria-label="Reduced motion"','aria-label={`Reduced motion: ${reduced ? "On" : "Off"}`}')
+s=s.replace('<button className="quiet" aria-pressed={reduce} onClick={() => setReduce(!reduce)}>{reduced ? \'Motion reduced\' : \'Pause motion\'}</button>', '<button className="quiet" aria-pressed={reduced} disabled={Boolean(systemReduced)} onClick={() => setReduce(!reduce)}>{systemReduced ? \'Device motion setting\' : reduce ? \'Resume motion\' : \'Pause motion\'}</button>')
+s=s.replace('<h3>{busy ? \'Retrieving your reports…\' : \'Reports have not loaded.\'}</h3>','<h2>{busy ? \'Retrieving your reports…\' : \'Reports have not loaded.\'}</h2>')
+p.write_text(s,encoding='utf-8')
+p=Path('frontend/src/IncidentNetwork.tsx')
+s=p.read_text(encoding='utf-8-sig').replace('<h3>','<h2>').replace('</h3>','</h2>')
+p.write_text(s,encoding='utf-8')
+p=Path('frontend/src/style.css')
+s=p.read_text(encoding='utf-8-sig').replace('.empty-network h3','.empty-network h2').replace('.report-detail h3','.report-detail h2')
+s+='\n@media(max-width:700px){.hero-art{top:370px;height:360px;right:-20%;width:100%}.hero-copy p{max-width:250px}}\n'
+p.write_text(s,encoding='utf-8')

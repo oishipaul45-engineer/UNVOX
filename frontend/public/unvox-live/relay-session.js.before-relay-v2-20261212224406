@@ -1,0 +1,13 @@
+
+(() => {
+  const match = location.hash.match(
+    /^#relay:([A-Za-z0-9_-]+)$/
+  );
+
+  if (match) {
+    sessionStorage.setItem(
+      'unvox_relay_requester', match[1]
+    );
+    history.replaceState(null, '', '#relay');
+  }
+})();

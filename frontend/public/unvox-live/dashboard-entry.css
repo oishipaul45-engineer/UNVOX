@@ -1,0 +1,41 @@
+
+/* Visible dashboard entry on fullscreen landing */
+#unvox-dashboard-entry {
+  position: absolute;
+  top: 25px;
+  left: 35px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  color: #f4eee5;
+  font: 600 21px 'DM Sans', sans-serif;
+  letter-spacing: .16em;
+  cursor: pointer;
+}
+
+#unvox-dashboard-entry::before {
+  content: "";
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #a2e8d7, #17484b 65%, #061819);
+}
+
+#unvox-dashboard-entry:focus-visible {
+  outline: 3px solid #dfff47;
+  outline-offset: 3px;
+}
+
+body:not(:has(.landing)) #unvox-dashboard-entry {
+  display: none;
+}
+
+/* Keep original dashboard navigation available */
+body:has(.landing) header.top .nav {
+  display: flex !important;
+  pointer-events: auto !important;
+}

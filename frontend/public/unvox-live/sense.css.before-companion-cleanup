@@ -1,0 +1,59 @@
+﻿/* UNVOX SENSE - accessibility navigation */
+#unvox-sense {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px clamp(18px, 4vw, 65px);
+  background: #092a2b;
+  border-block: 1px solid #a7e7d52c;
+  color: #f5f3e9;
+  font: 15px system-ui, sans-serif;
+}
+#unvox-sense label { font-weight: 700; }
+#unvox-sense button,
+#unvox-sense select {
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 10px;
+  border: 1px solid #a5d9cf88;
+  background: #123b3d;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+#unvox-sense button:hover {
+  background: #205456;
+}
+#unvox-sense :focus-visible,
+.unvox-skip:focus-visible {
+  outline: 3px solid #e4ff46;
+  outline-offset: 3px;
+}
+.unvox-skip {
+  position: absolute;
+  top: -120px;
+  left: 15px;
+  z-index: 100000;
+  padding: 13px;
+  background: #e4ff46;
+  color: #061c1d;
+  border-radius: 8px;
+}
+.unvox-skip:focus {
+  top: 10px;
+}
+.unvox-sense-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media(max-width:600px) {
+  #unvox-sense { padding: 12px; }
+  #unvox-sense select { max-width: 160px; }
+}
