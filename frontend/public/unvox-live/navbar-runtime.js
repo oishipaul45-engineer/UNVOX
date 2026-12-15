@@ -107,6 +107,20 @@
     set(sos, reset);
     set(account, reset);
 
+    // UNVOX_MOBILE_HEADER_V1: four separate tap targets on phones.
+    if (window.matchMedia('(max-width: 650px)').matches) {
+      const margin = 10, gap = 6;
+      const width = document.documentElement.clientWidth;
+      const slot = Math.floor((width - 2 * margin - 3 * gap) / 4);
+      const mobileControls = [[logo, logo], [senseNode, senseButton], [sos, sos], [account, account]];
+      mobileControls.forEach(([node, anchor], i) => {
+        if (!node || !anchor) return;
+        set(node, {...reset, visibility:'visible', 'z-index':'90010'});
+        place(node, anchor, margin + i * (slot + gap), 12);
+      });
+      return;
+    }
+
     const controls = [
       [account, account],
       [sos, sos],

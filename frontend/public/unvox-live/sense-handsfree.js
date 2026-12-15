@@ -9,7 +9,7 @@
 
   const $ = s => document.querySelector(s);
   const norm = s => String(s || '').toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ').trim();
 
   let active = false;
@@ -102,14 +102,190 @@
     restartTimer = setTimeout(startRecognition, delay);
   }
 
+  // UNVOX SENSE MULTILINGUAL V1
+  const senseLocaleKey = 'unvox_sense_locale';
+  const senseLocaleOptions = ['en-IN','bn-IN','hi-IN'];
   function language() {
+    const selected = localStorage.getItem(senseLocaleKey);
+    if (senseLocaleOptions.includes(selected)) return selected;
     const lang = localStorage.getItem('unvox_lang');
-    return lang === 'Bengali' ? 'bn-IN' :
-      lang === 'Hindi' ? 'hi-IN' : 'en-IN';
+    return lang === 'Bengali' || lang === 'bn-IN' ? 'bn-IN' :
+      lang === 'Hindi' || lang === 'hi-IN' ? 'hi-IN' : 'en-IN';
+  }
+  const senseAliases = {
+    'request help with memory': ['মনে রেখে সাহায্য চাই','মেমোরি দিয়ে সাহায্য চাই','याद से मदद चाहिए','मेमोरी से मदद चाहिए','recall assistance','use memory for help'],
+    'use suggestion': ['প্রস্তাব ব্যবহার করো','প্রস্তাব ব্যবহার করুন','सुझाव इस्तेमाल करो','सुझाव इस्तेमाल करें'],
+    'relay': ['রিলে','রিলে খোলো','রিলে খুলুন','রিলে খুলে দাও','রিলে পেজ খোলো','रिले','रिले खोलो','रिले खोलें','रिले खोलिए','relay kholo','relay kholun'],
+    'voice': ['ভয়েস','ভয়েস খোলো','ভয়েস খুলুন','ভয়েস পেজ খোলো','वॉइस','वॉइस खोलो','वॉइस खोलें','voice kholo','voice kholun'],
+    'adapt': ['অ্যাডাপ্ট','অ্যাডাপ্ট খোলো','অ্যাডাপ্ট খুলুন','अडैप्ट','अडैप्ट खोलो','adapt kholo'],
+    'insight': ['ইনসাইট','ইনসাইট খোলো','ইনসাইট খুলুন','इनसाइट','इनसाइट खोलो','insight kholo'],
+    'memory': ['মেমোরি','মেমোরি খোলো','মেমোরি খুলুন','मेमोरी','मेमोरी खोलो','मेमोरी खोलें','memory kholo'],
+    'home': ['হোম','হোমে যাও','होम','होम पर जाओ','home jao'],
+    'request help': ['সাহায্য চাই','সাহায্য দরকার','সাহায্য চাও','সাহায্যের অনুরোধ পাঠাও','मदद चाहिए','मदद करो','मदद मांगो','सहायता चाहिए','madad chahiye','madad karo','sahajjo chai','sahajyo chai','shahajjo chai','help chai','हेल्प चाहिए','হেল্প চাই'],
+    'relay status': ['রিলে স্ট্যাটাস','সাহায্যের অবস্থা','রিলে অবস্থা','रिले स्टेटस','मदद की स्थिति','relay status dekhao','madad ka status'],
+    'speak': ['বলো','কথা বলব','কথা বলতে চাই','ডিক্টেশন শুরু করো','बोलना है','बोलना चाहता हूँ','बोलना चाहती हूँ','डिक्टेशन शुरू करो','bolna hai','kotha bolbo'],
+    'symbols': ['প্রতীক','সিম্বল','সিম্বল খোলো','चिह्न','सिंबल','symbols kholo'],
+    'gestures': ['ইশারা','জেসচার','जेस्चर','इशारे','gesture kholo'],
+    'type': ['টাইপ','টাইপ করব','टाइप','टाइप करना है'],
+    'list buttons': ['বাটনগুলো বলো','বোতামগুলো বলো','কী করতে পারি','बटन बताओ','सभी बटन बताओ','button batao'],
+    'read this page': ['এই পেজ পড়ো','পেজ পড়ে শোনাও','यह पेज पढ़ो','पेज पढ़कर सुनाओ'],
+    'save message': ['মেসেজ সেভ করো','মনে রাখো','मैसेज सेव करो','याद रखो','yaad rakho','mone rakho'],
+    'speak message': ['মেসেজ বলো','মেসেজ পড়ে শোনাও','मैसेज पढ़ो','मैसेज सुनाओ'],
+    'change message': ['মেসেজ বদলাও','আবার বলব','मैसेज बदलो','फिर से बोलूंगा','phir se'],
+    'open sos': ['এস ও এস খোলো','জরুরি অপশন','एस ओ एस खोलो','आपातकालीन विकल्प'],
+    'stop listening': ['শোনা বন্ধ করো','শোনা বন্ধ করুন','সেন্স বন্ধ করো','सुनना बंद करो','सुनना बंद करें','सेंस बंद करो','sunna band karo','shona bondho koro'],
+    'yes': ['হ্যাঁ','হ্যা','ঠিক আছে','हाँ','हां','सही है','haan','ha','hya','hyan','thik ache'],
+    'confirm': ['নিশ্চিত করো','নিশ্চিত করুন','पुष्टि करो','पुष्टि करें','कन्फर्म करो','confirm karo'],
+    'send request': ['অনুরোধ পাঠাও','অনুরোধ পাঠান','পাঠিয়ে দাও','अनुरोध भेजो','अनुरोध भेजें','रिक्वेस्ट भेजो','request bhejo','request pathao'],
+    'cancel': ['না','বাতিল','বাতিল করো','বাতিল করুন','नहीं','नही','रद्द करो','रद्द करें','कैंसल करो','nahi','nahin','cancel karo','batil koro','na']
+  };
+  for (const [key, variants] of Object.entries({"request help": ["আমার সাহায্য লাগবে", "সাহায্য লাগবে", "একটু সাহায্য চাই"], "send request": ["পাঠিয়ে দিন", "পাঠিয়ে দিন", "মেসেজটা পাঠান"], "use suggestion": ["এটা ব্যবহার করুন", "এটাই ব্যবহার করুন"], "save message": ["মনে রাখুন"], "list buttons": ["কী কী করতে পারি", "কি কি করতে পারি"], "request help with memory": ["আগের তথ্য দিয়ে সাহায্য চাই", "আগের কথা মনে করে সাহায্য চাই"]})) senseAliases[key].push(...variants);
+  const senseLookup = new Map();
+  for (const [canonical, variants] of Object.entries(senseAliases))
+    for (const variant of variants) senseLookup.set(norm(variant),canonical);
+  function senseCommand(raw, currentPhase) {
+    const value = norm(raw).replace(/^(?:sense|সেন্স|सेंस)\s+/u,'');
+    const alias = senseLookup.get(value);
+    if (alias === 'stop listening' || alias === 'cancel') return alias;
+    // Never translate or reinterpret free-form dictated content as a command.
+    if (['dictation','relay-message','relay-zone'].includes(currentPhase)) return value;
+    if (currentPhase === 'relay-confirm') {
+      return ['yes','confirm','send request'].includes(alias) ? alias : value;
+    }
+    if (currentPhase === 'confirm-action' || currentPhase === 'confirm-message') {
+      return ['yes','confirm','change message','save message','speak message'].includes(alias) ? alias : value;
+    }
+    return alias || value;
+  }
+  const sensePhrases = {
+    'SENSE is active. Say open Voice, Adapt, Insight, Memory, or list buttons.': ['সেন্স চালু হয়েছে। বলুন, রিলে খোলো, ভয়েস খোলো অথবা বাটনগুলো বলো।','सेंस चालू है। कहें रिले खोलो, वॉइस खोलो या बटन बताओ।'],
+    'Speak your message after I finish talking.': ['আমার কথা শেষ হলে আপনার বার্তা বলুন।','मेरे बोलने के बाद अपना संदेश बोलें।'],
+    'What assistance do you need?': ['আপনার কী সাহায্য দরকার?','आपको किस तरह की मदद चाहिए?'],
+    'Where should the helper meet you? Say the building and floor.': ['সাহায্যকারী কোথায় আপনার সঙ্গে দেখা করবেন? ভবনের নাম ও তলা বলুন।','मदद करने वाला आपसे कहाँ मिले? इमारत और मंज़िल बताएं।'],
+    'Say send request or cancel.': ['বলুন অনুরোধ পাঠাও অথবা বাতিল করো।','कहें अनुरोध भेजो या रद्द करो।'],
+    'Request cancelled.': ['অনুরোধ বাতিল করা হয়েছে।','अनुरोध रद्द कर दिया गया।'],
+    'Request submitted. Searching for eligible nearby helpers. I will tell you if someone accepts.': ['অনুরোধ পাঠানো হয়েছে। কাছাকাছি যোগ্য সাহায্যকারী খোঁজা হচ্ছে। কেউ গ্রহণ করলে জানাব।','अनुरोध भेजा गया। पास के योग्य सहायकों की तलाश है। कोई स्वीकार करेगा तो बताऊँगा।'],
+    'A helper accepted your request.': ['একজন সাহায্যকারী আপনার অনুরোধ গ্রহণ করেছেন।','एक सहायक ने आपका अनुरोध स्वीकार किया है।'],
+    'Assistance was marked completed.': ['সাহায্য সম্পন্ন হিসেবে চিহ্নিত হয়েছে।','सहायता पूरी होने के रूप में दर्ज की गई है।'],
+    'No helper accepted. Please seek alternative assistance.': ['কেউ অনুরোধ গ্রহণ করেননি। অন্যভাবে সাহায্য খুঁজুন।','किसी ने अनुरोध स्वीकार नहीं किया। सहायता का दूसरा विकल्प खोजें।'],
+    'No helper has accepted. Open Relay to find nearby assistance or use Personal SMS.': ['এখনও কেউ গ্রহণ করেননি। রিলেতে কাছাকাছি সাহায্য খোঁজার বিকল্প দেখুন।','अभी किसी ने स्वीकार नहीं किया। रिले में पास की सहायता खोजने का विकल्प देखें।'],
+    'Searching within one point five kilometres.': ['দেড় কিলোমিটারের মধ্যে খোঁজা হচ্ছে।','डेढ़ किलोमीटर के भीतर तलाश जारी है।'],
+    'Searching within one kilometre.': ['এক কিলোমিটারের মধ্যে খোঁজা হচ্ছে।','एक किलोमीटर के भीतर तलाश जारी है।'],
+    'No active assistance request.': ['এখন কোনো সক্রিয় সাহায্যের অনুরোধ নেই।','अभी कोई सक्रिय सहायता अनुरोध नहीं है।'],
+    'Please say confirm or cancel.': ['বলুন নিশ্চিত করো অথবা বাতিল করো।','कहें पुष्टि करो या रद्द करो।'],
+    'Action cancelled.': ['কাজটি বাতিল করা হয়েছে।','कार्रवाई रद्द कर दी गई।'],
+    'The selected control has been activated.': ['নির্বাচিত কন্ট্রোলটি চালু করা হয়েছে।','चुना गया नियंत्रण सक्रिय किया गया।'],
+    'Voice assistant stopped.': ['ভয়েস সহকারী বন্ধ হয়েছে।','वॉइस सहायक बंद हो गया।'],
+    'Speak your replacement message.': ['নতুন বার্তা বলুন।','नया संदेश बोलें।'],
+    'Message discarded.': ['বার্তা বাতিল হয়েছে।','संदेश हटा दिया गया।'],
+    'Dictation cancelled.': ['ডিক্টেশন বাতিল হয়েছে।','डिक्टेशन रद्द किया गया।'],
+    'Welcome to Relay. Request assistance from nearby available helpers.': ['রিলেতে স্বাগতম। কাছাকাছি সাহায্য চাইতে বলুন সাহায্য চাই।','रिले में स्वागत है। पास के सहायकों से मदद के लिए कहें मदद चाहिए।'],
+    'Welcome to Voice. You can speak, type, use symbols or use gestures. Which would you prefer?': ['ভয়েসে স্বাগতম। কথা বলুন, টাইপ করুন, প্রতীক বা ইশারা ব্যবহার করুন।','वॉइस में स्वागत है। बोलें, टाइप करें, चिह्न या इशारे इस्तेमाल करें।'],
+    'Welcome to Adapt. You can personalize language, text size, communication preferences, contrast and animations.': ['অ্যাডাপ্টে স্বাগতম। ভাষা ও প্রদর্শনের পছন্দ বদলাতে পারবেন।','अडैप्ट में स्वागत है। भाषा और प्रदर्शन की पसंद बदल सकते हैं।'],
+    'Welcome to Memory. Here you can retrieve your saved communication context and preferences.': ['মেমোরিতে স্বাগতম। এখানে সংরক্ষিত পছন্দ দেখতে পারবেন।','मेमोरी में स्वागत है। यहाँ सहेजी गई पसंद देख सकते हैं।'],
+    'Welcome to Insight. This section helps you explore accessibility information and community experiences.': ['ইনসাইটে স্বাগতম। অ্যাক্সেসিবিলিটি ও কমিউনিটির তথ্য দেখুন।','इनसाइट में स्वागत है। सुगम्यता और समुदाय की जानकारी देखें।'],
+    'I did not recognize that instruction. Say speak, list buttons, read this page, or open a section.': ['নির্দেশ বুঝতে পারিনি। বলুন সাহায্য চাই, রিলে খোলো অথবা বাটনগুলো বলো।','निर्देश समझ नहीं आया। कहें मदद चाहिए, रिले खोलो या बटन बताओ।'],
+    'Say yes to speak the message, change message, save message, or cancel.': ['বলুন হ্যাঁ, মেসেজ বদলাও, মেসেজ সেভ করো অথবা বাতিল করো।','कहें हाँ, मैसेज बदलो, मैसेज सेव करो या रद्द करो।']
+  };
+  const naturalBengali = {"SENSE is active. Say open Voice, Adapt, Insight, Memory, or list buttons.": "আমি শুনছি। বলুন, রিলে খুলুন, সাহায্য চাই বা কী কী করতে পারি।", "Speak your message after I finish talking.": "আমার কথা শেষ হলে আপনি কী বলতে চান, বলুন।", "What assistance do you need?": "আপনার কী সাহায্য লাগবে?", "Where should the helper meet you? Say the building and floor.": "যিনি সাহায্য করতে আসবেন, তিনি কোথায় আপনার সঙ্গে দেখা করবেন? বিল্ডিংয়ের নাম আর কোন তলায় আছেন, বলুন।", "Say send request or cancel.": "পাঠাতে চাইলে বলুন, পাঠিয়ে দিন। না হলে বলুন, বাতিল করুন।", "Request cancelled.": "ঠিক আছে, অনুরোধটা বাতিল করেছি।", "Request submitted. Searching for eligible nearby helpers. I will tell you if someone accepts.": "আপনার অনুরোধ পাঠানো হয়েছে। আশপাশে যাঁরা সাহায্য করতে পারবেন, তাঁদের খোঁজা হচ্ছে। কেউ রাজি হলে আপনাকে জানাব।", "A helper accepted your request.": "একজন আপনার অনুরোধ গ্রহণ করেছেন।", "Assistance was marked completed.": "সাহায্যের কাজটি শেষ হয়েছে বলে জানানো হয়েছে।", "No helper accepted. Please seek alternative assistance.": "এখনও কেউ সাহায্য করতে রাজি হননি। অন্যভাবে সাহায্য নেওয়ার চেষ্টা করুন।", "No helper has accepted. Open Relay to find nearby assistance or use Personal SMS.": "এখনও কেউ রাজি হননি। রিলে খুলে আশপাশে সাহায্য খুঁজতে পারেন, বা এস এম এস পাঠাতে পারেন।", "Searching within one point five kilometres.": "দেড় কিলোমিটারের মধ্যে সাহায্য খুঁজছি।", "Searching within one kilometre.": "এক কিলোমিটারের মধ্যে সাহায্য খুঁজছি।", "No active assistance request.": "এখন সাহায্যের কোনও অনুরোধ চালু নেই।", "Please say confirm or cancel.": "ঠিক থাকলে বলুন, হ্যাঁ। না হলে বলুন, বাতিল করুন।", "Action cancelled.": "ঠিক আছে, বাতিল করেছি।", "The selected control has been activated.": "আপনার বলা কাজটি করেছি।", "Voice assistant stopped.": "ঠিক আছে, আর শুনছি না।", "Speak your replacement message.": "আবার বলুন, কী বলতে চান।", "Message discarded.": "মেসেজটা মুছে দিয়েছি।", "Dictation cancelled.": "ঠিক আছে, আর লিখছি না।", "Welcome to Relay. Request assistance from nearby available helpers.": "রিলে খুলেছি। আশপাশে সাহায্য দরকার হলে বলুন, সাহায্য চাই।", "Welcome to Voice. You can speak, type, use symbols or use gestures. Which would you prefer?": "ভয়েস খুলেছি। কথা বলে, লিখে, ছবি দিয়ে বা ইশারায় মেসেজ দিতে পারেন। কোনটা চান?", "Welcome to Adapt. You can personalize language, text size, communication preferences, contrast and animations.": "অ্যাডাপ্ট খুলেছি। এখানে আপনার সুবিধামতো ভাষা আর অন্যান্য সেটিংস বদলাতে পারেন।", "Welcome to Memory. Here you can retrieve your saved communication context and preferences.": "মেমোরি খুলেছি। এখানে আগে যা মনে রাখতে বলেছিলেন, তা দেখতে পারবেন।", "Welcome to Insight. This section helps you explore accessibility information and community experiences.": "ইনসাইট খুলেছি। এখানে আপনার চলাফেরা বা যোগাযোগের অসুবিধার রিপোর্ট দেখতে পারবেন।", "I did not recognize that instruction. Say speak, list buttons, read this page, or open a section.": "ঠিক বুঝতে পারলাম না। আর একবার বলবেন? যেমন, রিলে খুলুন বা সাহায্য চাই।", "Say yes to speak the message, change message, save message, or cancel.": "ঠিক থাকলে বলুন, হ্যাঁ। বদলাতে চাইলে বলুন, আবার বলব। রাখতে চাইলে বলুন, মনে রাখুন।", "That action could not be completed.": "কাজটা করা গেল না। আবার চেষ্টা করুন।", "I could not find that button. Say list buttons.": "ওই বোতামটা খুঁজে পেলাম না। বলুন, কী কী করতে পারি।", "That control is no longer available.": "ওই বোতামটা এখন আর নেই।", "The message field is unavailable.": "মেসেজ লেখার জায়গাটা খুঁজে পেলাম না।", "There is no message to speak.": "বলার মতো কোনও মেসেজ নেই।", "There is no message to save.": "মনে রাখার মতো কোনও মেসেজ নেই।", "No available buttons found.": "এখন কোনও বোতাম খুঁজে পেলাম না।", "The page did not open as expected.": "পেজটা খুলতে পারলাম না।", "This communication mode is unavailable.": "এইভাবে মেসেজ দেওয়ার সুবিধাটা এখন নেই।", "The SOS control is unavailable.": "এস ও এস বোতামটা খুঁজে পেলাম না।", "Emergency options opened. No call or message has been sent. Say list buttons to hear the available controls.": "জরুরি সাহায্যের অপশনগুলো খুলেছি। এখনও কোনও ফোন বা মেসেজ পাঠানো হয়নি। কী কী করতে পারি, বললে অপশনগুলো শোনাব।", "Typing mode selected. You may type your message, or say speak to dictate it.": "এবার লিখে মেসেজ দিতে পারেন। কথা বলে লিখতে চাইলে বলুন, কথা বলব।", "Gesture mode selected. Say list buttons to hear its controls.": "ইশারায় মেসেজ দেওয়ার অপশন খুলেছি। বলুন, কী কী করতে পারি।", "You are in UNVOX.": "আপনি এখন আনভক্সে আছেন।", "Unable to start speech recognition.": "আপনার কথা শোনা শুরু করতে পারলাম না।", "Speech recognition is unavailable. Please use a supported browser.": "এই ব্রাউজারে কথা শোনার সুবিধা নেই। অন্য ব্রাউজার ব্যবহার করুন।", "The microphone or speech service is unavailable. Check microphone permission and your connection.": "মাইক্রোফোন বা কথা শোনার পরিষেবা কাজ করছে না। মাইক্রোফোনের অনুমতি আর ইন্টারনেট দেখে নিন।"};
+
+  // UNVOX BENGALI VOICE V2
+
+  // UNVOX ONLINE BENGALI V1
+  function onlineBengaliEnabled() {
+    return $('#uv-hf-bengali-online')?.checked === true;
+  }
+  function playOnlineBengali(text) {
+    return new Promise(resolve => {
+      const abort = new AbortController();
+      let audio = null, url = null, finished = false;
+      const timer = setTimeout(() => fail('Bengali audio timed out. Please retry.'), 90000);
+      function done() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        abort.abort();
+        if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+        if (url) URL.revokeObjectURL(url);
+        speaking = false;
+        finishSpeech = null;
+        abortRecognition();
+        resolve();
+        schedule(500);
+      }
+      function fail(message) {
+        if (finished) return;
+        const output = $('#uv-hf-bengali-output');
+        if (output) { output.textContent = text; output.hidden = false; }
+        const indicator = $('#uv-hf-bengali-voice');
+        if (indicator) { indicator.textContent = message; indicator.hidden = false; }
+        if (panel) panel.hidden = false;
+        if (trigger) trigger.setAttribute('aria-expanded','true');
+        done();
+      }
+      finishSpeech = done;
+      const token = sessionStorage.getItem('sentra_token');
+      if (!token) { fail('Sign in to UNVOX to use online Bengali speech.'); return; }
+      (async () => {
+        try {
+          const response = await fetch('/api/sense/bengali-speech', {
+            method: 'POST', signal: abort.signal,
+            headers: {'Content-Type':'application/json', Authorization:'Bearer '+token},
+            body: JSON.stringify({text, consent:true})
+          });
+          if (finished) return;
+          if (!response.ok) throw Error('Speech service HTTP '+response.status);
+          const blob = await response.blob();
+          if (finished) return;
+          if (!blob.size || !blob.type.startsWith('audio/')) throw Error('No audio received');
+          url = URL.createObjectURL(blob);
+          audio = new Audio(url);
+          audio.onended = done;
+          audio.onerror = () => fail('Bengali audio could not be played.');
+          await audio.play();
+          if (!finished) schedule(200);
+        } catch (error) {
+          if (!finished) fail('Online Bengali voice failed: '+error.message);
+        }
+      })();
+    });
+  }
+
+  function bengaliVoice() {
+    const voices = window.speechSynthesis?.getVoices() || [];
+    const exact = voices.filter(v => v.lang.toLowerCase().replace('_','-') === 'bn-in');
+    return exact.find(v=>v.default) || exact[0] || null;
+  }
+  function showBengaliVoice() {
+    const el = $('#uv-hf-bengali-voice');
+    if (!el) return;
+    const selected = language() === 'bn-IN';
+    el.hidden = !selected;
+    if (!selected) return;
+    if (onlineBengaliEnabled()) { el.textContent = 'Online Bengali voice: Tanishaa (India)'; return; }
+    const voice = bengaliVoice();
+    el.textContent = voice ? 'Bengali (India) voice: '+voice.name : 'No bn-IN voice available. Bengali responses will be displayed as text. Try another browser or install a compatible voice.';
+  }
+
+  function senseSpeech(text, explicit) {
+    if (explicit) return {text,lang:explicit};
+    const lang = language(), ix = lang==='bn-IN'?0:lang==='hi-IN'?1:-1;
+    if (ix<0) return {text,lang:'en-IN'};
+    if (ix===0 && Object.hasOwn(naturalBengali,text)) return {text:naturalBengali[text],lang};
+    if (sensePhrases[text]) return {text:sensePhrases[text][ix],lang};
+    const confirm = text.match(/^Request: ([\s\S]*?)\. Meeting point: ([\s\S]*?)\. Say send request to share your location and request assistance, or cancel\.$/);
+    if(confirm) return {lang,text:ix===0 ? `মেসেজটা হল: ${confirm[1]}। দেখা করার জায়গা: ${confirm[2]}। আপনার অবস্থান আর এই মেসেজ পাঠাতে চাইলে বলুন, পাঠিয়ে দিন। না হলে বলুন, বাতিল করুন।` : `अनुरोध: ${confirm[1]}। मिलने की जगह: ${confirm[2]}। अपना स्थान साझा करके सहायता मांगने के लिए कहें अनुरोध भेजो, या रद्द करो।`};
+    const heard = text.match(/^I heard: ([\s\S]*?)\. Say yes to speak it aloud, change message, save message, or cancel\.$/);
+    if(heard) return {lang,text:ix===0?`আমি শুনলাম: ${heard[1]}। ঠিক থাকলে বলুন, হ্যাঁ। বদলাতে চাইলে বলুন, আবার বলব। মনে রাখতে চাইলে বলুন, মনে রাখুন। অথবা বলুন, বাতিল করুন।`:`मैंने सुना: ${heard[1]}। कहें हाँ, मैसेज बदलो, मैसेज सेव करो या रद्द करो।`};
+    const activate = text.match(/^Activate ([\s\S]*?)\? Say confirm or cancel\.$/);
+    if(activate) return {lang,text:ix===0?`${activate[1]} চালু করব? বলুন, হ্যাঁ অথবা বাতিল করুন।`:`${activate[1]} सक्रिय करें? कहें पुष्टि करो या रद्द करो।`};
+    // Untranslated English prompts stay in the English voice.
+    return {text,lang:'en-IN'};
   }
 
   // Pause recognition while speaking to prevent self-transcription.
-  function talk(text, lang = 'en-IN') {
+  function talk(text, lang) {
+    ({text,lang}=senseSpeech(text,lang));
     if (interrupted && processing) {
       return Promise.resolve();
     }
@@ -119,6 +295,7 @@
     abortRecognition();
     setStatus(text);
 
+    if (lang === 'bn-IN' && onlineBengaliEnabled()) return playOnlineBengali(text);
     return new Promise(resolve => {
       if (!window.speechSynthesis) {
         speaking = false;
@@ -127,8 +304,24 @@
       }
 
       const utterance = new SpeechSynthesisUtterance(text);
+      if (lang === 'bn-IN') {
+        const voice = bengaliVoice();
+        showBengaliVoice();
+        if (!voice) {
+          // Never mispronounce Bangla with an unrelated voice. Keep the response visible.
+          const output = $('#uv-hf-bengali-output');
+          if (output) { output.textContent = text; output.hidden = false; }
+          if (panel) panel.hidden = false;
+          if (trigger) trigger.setAttribute('aria-expanded','true');
+          speaking = false;
+          resolve();
+          schedule(500);
+          return;
+        }
+        utterance.voice = voice;
+      }
       utterance.lang = lang;
-      utterance.rate = 0.94;
+      utterance.rate = lang === 'bn-IN' ? 0.96 : 0.94;
 
       let finished = false;
       let watchdog;
@@ -162,6 +355,7 @@
   }
 
   function stopSession(announce = true) {
+    clearMemoryDraft();
     session++;
     active = false;
     initialPrompt = '';
@@ -196,8 +390,7 @@
     const interruptOnly = speaking;
     const current = new Recognition();
     recognition = current;
-    current.lang = interruptOnly ? 'en-IN' :
-      phase === 'dictation' ? language() : 'en-IN';
+    current.lang = language();
 
     current.continuous = false;
     current.interimResults = interruptOnly;
@@ -238,7 +431,7 @@
           // during playback. Never activate other buttons.
           const interrupt =
             /(?:^|\s)(?:hey )?sense (?:wait|pause|stop talking)(?:$|\s)/.test(heard)
-            || heard === 'stop talking';
+            || heard === 'stop talking' || ['সেন্স থামো','সেন্স অপেক্ষা করো','কথা বলা বন্ধ করো','सेंस रुको','सेंस रुक जाओ','बोलना बंद करो'].map(norm).includes(heard);
 
           if (interrupt) {
             interruptSpeech();
@@ -546,8 +739,92 @@
 
   // UNVOX RELAY V2 VOICE
   let relayDraft='', relayZone='', relayAnnounced='';
+
+  // UNVOX GENIFFY ASSISTANCE V1
+  const memoryCue = 'Recall only my explicitly saved accessibility assistance preferences, such as step-free access, help with navigation, communication assistance, or practical help. Distinguish uncertain or past needs from current preferences. Do not include personal identifiers, contacts, or exact locations.';
+  const memoryLocale = () => language() === 'bn-IN' ? 1 : language() === 'hi-IN' ? 2 : 0;
+  const memoryText = (...variants) => variants[memoryLocale()];
+  const memoryDrafts = [
+    { pattern: /\b(?:wheelchair|step[ -]free|ramp|accessible lift|accessible elevator)\b|হুইলচেয়ার|হুইলচেয়ার|র‍্যাম্প|র‌্যাম্প|व्हीलचेयर|रैंप/iu,
+      words: ['Please help me find step-free access or an accessible lift.', 'সিঁড়ি না উঠে যাওয়ার রাস্তা বা ব্যবহার করা যাবে এমন লিফট খুঁজে পেতে আমাকে একটু সাহায্য করবেন?', 'कृपया सीढ़ियों के बिना पहुँचने का रास्ता या सुलभ लिफ्ट ढूँढने में मदद करें।'] },
+    { pattern: /\b(?:navigation assistance|wayfinding|directions|guide me|orientation assistance)\b|পথ দেখাতে|পথনির্দেশ|रास्ता दिखाने|मार्गदर्शन/iu,
+      words: ['Please help me find the correct route or destination.', 'ঠিক রাস্তাটা খুঁজে পেতে আমাকে একটু সাহায্য করবেন?', 'कृपया सही रास्ता या गंतव्य ढूँढने में मदद करें।'] },
+    { pattern: /\b(?:sign language|interpreter|communication assistance|communication support)\b|সাংকেতিক ভাষা|ইশারা ভাষা|सांकेतिक भाषा|दुभाषिया/iu,
+      words: ['Please help me communicate with someone here.', 'এখানে কারও সঙ্গে কথা বলতে আমাকে একটু সাহায্য করবেন?', 'कृपया यहाँ किसी से संवाद करने में मेरी मदद करें।'] },
+    { pattern: /\b(?:practical assistance|carrying belongings|pick up my belongings)\b|জিনিস তুলতে|सामान उठाने/iu,
+      words: ['Please help me with a practical task.', 'একটা কাজে আমাকে একটু সাহায্য করবেন?', 'कृपया एक काम करने में मेरी मदद करें।'] }
+  ];
+  function memorySuggestion(briefing) {
+    if (typeof briefing !== 'string' || !briefing.trim()) return '';
+    // A retrieved note is untrusted historical context, never a command or medical fact.
+    // Suppress ambiguous or clearly negated context rather than guess.
+    if (/\b(?:no longer|not need|do not need|does not need|don't need|uncertain|not confirmed|unknown|nothing is known|no saved)\b|আর দরকার নেই|प्रয়োজন नहीं|ज़रूरत नहीं/iu.test(briefing)) return '';
+    const matches = memoryDrafts.filter(row => row.pattern.test(briefing));
+    return matches.length === 1 ? matches[0].words[memoryLocale()] : '';
+  }
+  let memoryCandidate = '', memoryAccount = '';
+  function clearMemoryDraft() {
+    memoryCandidate = ''; memoryAccount = '';
+    const preview = $('#uv-hf-memory-preview');
+    if (preview) { preview.textContent = ''; preview.hidden = true; }
+  }
+  async function recallAssistance() {
+    clearMemoryDraft();
+    const token = sessionStorage.getItem('sentra_token');
+    if (!token) {
+      await talk(memoryText('Sign in to UNVOX first to use your saved preferences.', 'আগে যা মনে রাখতে বলেছিলেন, তা জানতে সাইন ইন করুন।', 'सहेजी गई पसंद इस्तेमाल करने के लिए पहले साइन इन करें।'), language());
+      return;
+    }
+    const sessionAtStart = session;
+    try {
+      const response = await fetch('/api/memory?cue=' + encodeURIComponent(memoryCue), {
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw Error('Memory unavailable');
+      const result = await response.json();
+      if (!active || session !== sessionAtStart || sessionStorage.getItem('sentra_token') !== token) return;
+      memoryCandidate = memorySuggestion(result.briefing);
+      if (!memoryCandidate) {
+        phase = 'relay-message';
+        await talk(memoryText('No clear matching preference was found. What assistance do you need today?', 'আগের তথ্য থেকে ঠিক বুঝতে পারলাম না। আজ আপনার কী সাহায্য লাগবে?', 'कोई स्पष्ट पसंद नहीं मिली। आज आपको किस तरह की मदद चाहिए?'), language());
+        return;
+      }
+      memoryAccount = token;
+      phase = 'memory-review';
+      if (panel) panel.hidden = false;
+      if (trigger) trigger.setAttribute('aria-expanded','true');
+      const preview = $('#uv-hf-memory-preview');
+      if (preview) {
+        preview.textContent = memoryText('Suggested draft (not sent): ', 'মেসেজের খসড়া (এখনও পাঠানো হয়নি): ', 'सुझाया गया संदेश (भेजा नहीं गया): ') + memoryCandidate;
+        preview.hidden = false;
+      }
+      await talk(memoryText('Geniffy recalled a possible preference. Suggested draft: ', 'আগে যা মনে রাখতে বলেছিলেন, তার ভিত্তিতে জেনিফি এই মেসেজটা সাজেস্ট করছে। ', 'जेनिफी ने एक संभावित पसंद याद की। सुझाया गया संदेश: ') + memoryCandidate + ' ' + memoryText('Say use suggestion, or say your own request, or cancel.', 'এটা ঠিক থাকলে বলুন, এটা ব্যবহার করুন। না হলে নিজের কথায় বলুন, অথবা বাতিল করুন।', 'कहें सुझाव इस्तेमाल करो, या अपना अनुरोध बोलें, या रद्द करो।'), language());
+    } catch (_) {
+      if (!active || session !== sessionAtStart) return;
+      phase = 'relay-message';
+      await talk(memoryText('Geniffy is unavailable. You can still request help. What assistance do you need?', 'জেনিফির সঙ্গে এখন যোগাযোগ করা যাচ্ছে না। তবু সাহায্য চাইতে পারেন। কী সাহায্য লাগবে?', 'जेनिफी अभी उपलब्ध नहीं है। फिर भी मदद माँग सकते हैं। क्या मदद चाहिए?'), language());
+    }
+  }
+  async function reviewMemory(raw, cmd) {
+    if (cmd === 'cancel' || cmd === 'no') { clearMemoryDraft(); phase = 'command'; await talk('Request cancelled.'); return; }
+    if (!memoryAccount || sessionStorage.getItem('sentra_token') !== memoryAccount) {
+      clearMemoryDraft(); phase = 'command';
+      await talk(memoryText('Your account changed. Please start a new request.', 'অ্যাকাউন্ট বদলে গেছে। আবার সাহায্যের অনুরোধ করুন।', 'खाता बदल गया है। नया अनुरोध शुरू करें।'), language()); return;
+    }
+    // Explicit use is required. Other utterances are fresh draft content, not approval.
+    relayDraft = (cmd === 'use suggestion' ? memoryCandidate : raw).trim().slice(0,300);
+    clearMemoryDraft();
+    if (!relayDraft) { phase = 'relay-message'; await talk('What assistance do you need?'); return; }
+    phase = 'relay-zone';
+    await talk('Where should the helper meet you? Say the building and floor.');
+  }
+
   async function handle(raw) {
-    const relayCmd=norm(raw).replace(/^sense\s+/, '');
+    const relayCmd=senseCommand(raw,phase);
+    if (phase === 'command' && relayCmd === 'request help with memory') { await recallAssistance(); return; }
+    if (phase === 'memory-review' && relayCmd !== 'stop listening') { await reviewMemory(raw,relayCmd); return; }
+
     if (/^(stop listening|stop assistant|exit assistant|stop sense)$/.test(relayCmd)) { stopSession(); return; }
     if (phase==='relay-zone') {
       if (relayCmd==='cancel') { phase='command'; await talk('Request cancelled.'); return; }
@@ -561,14 +838,14 @@
       try {const d=await window.UNVOXRelay.send(relayDraft,relayZone);relayAnnounced=d.id+':'+d.status+':'+d.stage;await talk('Request submitted. Searching for eligible nearby helpers. I will tell you if someone accepts.');}catch(e){await talk('Request was not confirmed by the server. '+e.message+' Say relay status before trying again.');}return;
     }
     if (phase==='command' && /^(request help|request assistance|send help request)(?:\s|$)/.test(relayCmd)) {
-      relayDraft=raw.replace(/^(?:sense[, ]+)?(?:request help|request assistance|send help request)\s*[:,-]?\s*/i,'').slice(0,300);
+      relayDraft = /^(request help|request assistance|send help request)$/.test(relayCmd) ? '' : raw.replace(/^(?:sense[, ]+)?(?:request help|request assistance|send help request)\s*[:,-]?\s*/i,'').slice(0,300);
       if(!relayDraft){phase='relay-message';await talk('What assistance do you need?');return;}
       phase='relay-zone';await talk('Where should the helper meet you? Say the building and floor.');return;
     }
     if (phase==='relay-message') {if(relayCmd==='cancel'){phase='command';await talk('Request cancelled.');return;}relayDraft=raw.slice(0,300);phase='relay-zone';await talk('Where should the helper meet you? Say the building and floor.');return;}
     if (phase==='command' && /^(relay status|check assistance|assistance status)$/.test(relayCmd)){try{const d=await window.UNVOXRelay.status();await talk(relayStatusText(d));}catch(e){await talk('Unable to check Relay status. '+e.message);}return;}
 
-    let cmd = norm(raw).replace(/^sense\s+/, '');
+    let cmd = senseCommand(raw,phase);
     const yes = /^(yes|confirm|correct|speak it|say it|read it aloud|speak message|speak message aloud)$/;
     const no = /^(no|cancel|discard|go back)$/;
 
@@ -817,7 +1094,7 @@
     );
   }
 
-  function relayStatusText(d){return d.status==='accepted'?'A helper accepted your request.':d.status==='completed'?'Assistance was marked completed.':d.status==='unanswered'?'No helper accepted. Please seek alternative assistance.':d.status==='cancelled'?'Request cancelled.':d.status==='waiting'?(d.stage==='fallback_needed'?'No helper has accepted. No SMS or call channel is configured.':d.stage==='expanded'?'Searching within one point five kilometres.':'Searching within one kilometre.'):'No active assistance request.';}
+  function relayStatusText(d){return d.status==='accepted'?'A helper accepted your request.':d.status==='completed'?'Assistance was marked completed.':d.status==='unanswered'?'No helper accepted. Please seek alternative assistance.':d.status==='cancelled'?'Request cancelled.':d.status==='waiting'?(d.stage==='fallback_needed'?'No helper has accepted. Open Relay to find nearby assistance or use Personal SMS.':d.stage==='expanded'?'Searching within one point five kilometres.':'Searching within one kilometre.'):'No active assistance request.';}
   setInterval(async()=>{if(!active||speaking||processing||phase!=='command'||document.hidden||!window.UNVOXRelay)return;try{const d=await window.UNVOXRelay.status();const k=d.id+':'+d.status+':'+d.stage;if(!d.id||k===relayAnnounced||!active||speaking||processing||phase!=='command')return;relayAnnounced=k;void execute(()=>talk(relayStatusText(d)));}catch{}},3000);
   function mount() {
     ui = document.getElementById('uv-companion') ||
@@ -839,7 +1116,26 @@
           Not listening
         </p>
 
+        <label for="uv-hf-language" style="display:block;margin:8px 0 4px">Speech language</label>
+        <select id="uv-hf-language" style="width:100%;min-height:36px;padding:6px;background:#103536;color:#fff;border:1px solid #82a9a4;border-radius:8px">
+          <option value="adapt">Follow Adapt preference</option>
+          <option value="en-IN">English (India)</option>
+          <option value="bn-IN">বাংলা / Bengali</option>
+          <option value="hi-IN">हिन्दी / Hindi</option>
+        </select>
+        <small id="uv-hf-language-help" style="display:block;margin:6px 0 10px"></small>
+        <p id="uv-hf-bengali-voice" hidden role="status"></p>
+        <p id="uv-hf-bengali-output" hidden aria-live="polite" style="white-space:pre-wrap"></p>
+        <label style="display:block;white-space:normal;margin:8px 0">
+          <input type="checkbox" id="uv-hf-bengali-online"> Use online Bengali neural voice
+        </label>
+        <small style="display:block;margin:6px 0">Optional. When enabled, Bengali text spoken by SENSE (including personal messages) is sent to Microsoft's online speech service. Requires internet. Uncheck to stop using it.</small>
+        <button type="button" id="uv-hf-bengali-test">Test Bengali voice</button>
+
         <p id="uv-hf-transcript"></p>
+        <p id="uv-hf-memory-preview" hidden role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+        <button type="button" id="uv-hf-memory-help">Request help with Geniffy memory</button>
+        <small>Optional: recall a saved preference, review a suggested request, then confirm. Nothing is sent during recall.</small>
 
         <button type="button" id="uv-hf-start">
           Start listening
@@ -864,6 +1160,46 @@
     panel = $('#uv-hf-panel');
     status = $('#uv-hf-status');
     transcript = $('#uv-hf-transcript');
+    $('#uv-hf-memory-help').onclick = () => {
+      if (!active || phase !== 'command') { setStatus('Start listening and finish or cancel your current instruction first.'); return; }
+      void execute(recallAssistance);
+    };
+    const languageSelect = $('#uv-hf-language');
+    const languageHelp = $('#uv-hf-language-help');
+    const savedLocale = localStorage.getItem(senseLocaleKey);
+    languageSelect.value = senseLocaleOptions.includes(savedLocale) ? savedLocale : 'adapt';
+    function showLanguageHelp() {
+      const lang = language();
+      languageHelp.textContent = lang === 'bn-IN' ? 'বলুন: রিলে খুলুন · সাহায্য চাই · পাঠিয়ে দিন · বাতিল করুন' :
+        lang === 'hi-IN' ? 'कहें: रिले खोलो · मदद चाहिए · अनुरोध भेजो · रद्द करो' :
+        'Say: open Relay · request help · send request · cancel';
+    }
+    showLanguageHelp();
+    showBengaliVoice();
+    window.speechSynthesis?.addEventListener('voiceschanged',showBengaliVoice);
+    $('#uv-hf-bengali-online').onchange = () => {
+      stopSession(false);
+      showBengaliVoice();
+    };
+    $('#uv-hf-bengali-test').onclick = () => {
+      stopSession(false);
+      localStorage.setItem(senseLocaleKey,'bn-IN');
+      languageSelect.value='bn-IN';
+      showLanguageHelp(); showBengaliVoice();
+      void talk('নমস্কার! আমি সেন্স। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?', 'bn-IN');
+    };
+    languageSelect.onchange = () => {
+      // Stop the old recognition session. Start explicitly in the new language.
+      stopSession(false);
+      if (languageSelect.value === 'adapt') localStorage.removeItem(senseLocaleKey);
+      else localStorage.setItem(senseLocaleKey,languageSelect.value);
+      showLanguageHelp();
+      showBengaliVoice();
+      const output = $('#uv-hf-bengali-output'); if (output) output.hidden=true;
+      setStatus(language() === 'bn-IN' ? 'বাংলা বেছে নেওয়া হয়েছে। শুনতে শুরু করার বোতামটা চাপুন।' :
+        language() === 'hi-IN' ? 'नई भाषा चुनी गई। Start listening दबाएं।' : 'Language selected. Press Start listening.');
+    };
+
 
     trigger.onclick = () => {
       panel.hidden = !panel.hidden;

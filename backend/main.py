@@ -255,3 +255,38 @@ def forget_me(user=Depends(current_user)):
 # Trained UNVOX gesture model. Authentication uses the existing user session.
 from backend.unvox_gesture_api import make_router
 app.include_router(make_router(current_user))
+
+from backend.garm.api import make_garm_router
+app.include_router(make_garm_router(current_user))
+
+# UNVOX ONLINE BENGALI V1
+from fastapi.responses import Response as SenseAudioResponse
+import asyncio as sense_asyncio
+
+class SenseBengaliSpeechIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+    consent: bool = False
+
+@app.post("/api/sense/bengali-speech")
+async def sense_bengali_speech(body: SenseBengaliSpeechIn, user=Depends(current_user)):
+    if not body.consent:
+        raise HTTPException(400, "Online speech consent required")
+    if not body.text.strip():
+        raise HTTPException(400, "Empty speech text")
+    try:
+        import edge_tts
+        async def generate():
+            audio = bytearray()
+            async for chunk in edge_tts.Communicate(body.text, "bn-IN-TanishaaNeural", rate="-4%").stream():
+                if chunk["type"] == "audio":
+                    audio.extend(chunk["data"])
+                    if len(audio) > 4_000_000:
+                        raise ValueError("Audio too large")
+            if not audio:
+                raise ValueError("No audio")
+            return bytes(audio)
+        result = await sense_asyncio.wait_for(generate(), timeout=20)
+    except Exception:
+        raise HTTPException(503, "Online Bengali speech is unavailable") from None
+    return SenseAudioResponse(content=result, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+

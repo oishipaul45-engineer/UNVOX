@@ -53,3 +53,26 @@ community-qr-runtime.js
 *.session-backup
 *.qr-backup
 *.log
+
+# Local runtime and private files
+.env
+.env.*
+!.env.example
+.venv/
+node_modules/
+__pycache__/
+*.sqlite3
+*.db
+keys.json
+geoapify-key.txt
+helpers.json
+tunnel-url.txt
+community-qr.svg
+community-qr-runtime.js
+*.pem
+*.key
+*backup*
+*.before-*
+*.pre-upgrade*
+dist/
+

@@ -1,0 +1,692 @@
+{
+  "intent": {
+    "mobility": [
+      "I need help getting up the stairs",
+      "Please find an accessible lift for my wheelchair",
+      "I cannot cross this steep ramp alone",
+      "Need assistance moving my wheelchair",
+      "Help me get to the upper floor without stairs",
+      "The elevator is broken and I cannot climb",
+      "I need a step free route to the entrance",
+      "Can someone guide my mobility scooter through the doorway",
+      "My walking aid is stuck at the curb",
+      "Need a wheelchair accessible exit",
+      "I cannot get through this narrow doorway with my wheelchair",
+      "Help me locate a ramp to the platform"
+    ],
+    "navigation": [
+      "I am lost and need directions",
+      "Where is the main reception desk",
+      "Please guide me to the railway platform",
+      "I cannot find the classroom",
+      "Which way is the nearest exit",
+      "Show me the route to the bus stop",
+      "I need directions to the information counter",
+      "Someone help me find the correct building",
+      "I am visually impaired and need guidance through the hallway",
+      "Can someone escort me to the gate",
+      "I have lost my way in the mall",
+      "Help me find the accessible entrance"
+    ],
+    "communication": [
+      "I cannot speak and need someone to interpret my message",
+      "Please help me communicate with the receptionist",
+      "I need a sign language interpreter",
+      "Can someone read my written message to the staff",
+      "I need help explaining my request to a person",
+      "Please interpret these gestures",
+      "I cannot hear the announcement",
+      "I need someone to write down what was said",
+      "Help me understand the spoken instructions",
+      "Can somebody translate what the clerk is saying",
+      "I use text to communicate with other people",
+      "I need help conveying my message"
+    ],
+    "practical": [
+      "Please help me carry this heavy bag",
+      "I dropped my keys and cannot reach them",
+      "Can someone open this door for me",
+      "I need help reaching an item on the shelf",
+      "Please pick up my fallen phone",
+      "Help me carry my shopping to the counter",
+      "Could someone hold the door open",
+      "I cannot reach the ticket machine button",
+      "Need help collecting my parcel",
+      "Please help me fill out this form",
+      "Can you help me retrieve my belongings",
+      "I need help with a water bottle cap"
+    ],
+    "medical_safety": [
+      "Someone is unconscious",
+      "I need an ambulance",
+      "I cannot breathe",
+      "There is a serious injury",
+      "I am having severe chest pain",
+      "Someone is bleeding heavily",
+      "A person has collapsed",
+      "There is a fire in the building",
+      "I have fallen and cannot get up",
+      "I am in immediate danger",
+      "Someone is choking",
+      "I need urgent medical assistance"
+    ],
+    "other": [
+      "I would like to talk to someone",
+      "I need general information",
+      "Can someone answer my question",
+      "I am looking for an event schedule",
+      "Please tell me what services are available",
+      "I need to speak to a member of staff",
+      "I have a question about opening times",
+      "Can someone assist with an unspecified problem",
+      "I need support but I cannot describe it",
+      "Please connect me to customer service",
+      "I want to ask about facilities",
+      "I need some assistance today"
+    ]
+  },
+  "urgency": {
+    "routine": [
+      "When convenient could someone open the door",
+      "I can wait for directions",
+      "Please help me later today",
+      "Not urgent I just need information",
+      "Whenever available help me carry a bag",
+      "I have plenty of time to find a ramp",
+      "I would like assistance sometime this afternoon",
+      "No hurry please read this note",
+      "I am safe and can wait for help",
+      "Please schedule a helper for tomorrow",
+      "I need directions whenever someone is free",
+      "This is a routine request"
+    ],
+    "time_sensitive": [
+      "I need help right now to catch my train",
+      "Please come soon I am stranded at the entrance",
+      "I need immediate assistance with this locked door",
+      "My class begins in five minutes help me find it",
+      "I am stuck at the stairs and need someone now",
+      "Please hurry my bus is about to leave",
+      "I cannot move forward and need assistance soon",
+      "I need someone to help before the gate closes",
+      "I have been waiting and need a helper urgently",
+      "Please assist me now at reception",
+      "My appointment is about to start",
+      "Need quick help finding the elevator"
+    ],
+    "emergency": [
+      "Someone is unconscious call an ambulance",
+      "I cannot breathe and need medical help",
+      "A person has collapsed on the floor",
+      "There is a fire and I am trapped",
+      "I have severe chest pain",
+      "I am bleeding heavily",
+      "Someone is choking",
+      "I am in immediate physical danger",
+      "I fell and cannot get up",
+      "There is a serious injury",
+      "I think I am having a stroke",
+      "Please call emergency services"
+    ]
+  },
+  "evaluation": [
+    [
+      "My wheelchair cannot get past the steps at this entrance",
+      "mobility",
+      "time_sensitive"
+    ],
+    [
+      "When free please show me a lift I can access with my wheelchair",
+      "mobility",
+      "routine"
+    ],
+    [
+      "The ramp is blocked and I need assistance now",
+      "mobility",
+      "time_sensitive"
+    ],
+    [
+      "Could somebody direct me toward the ticket office when available",
+      "navigation",
+      "routine"
+    ],
+    [
+      "I lost my way and my appointment starts in two minutes",
+      "navigation",
+      "time_sensitive"
+    ],
+    [
+      "No rush but can you escort me to the correct building",
+      "navigation",
+      "routine"
+    ],
+    [
+      "I need someone who understands sign language at the desk",
+      "communication",
+      "routine"
+    ],
+    [
+      "Please interpret what the nurse just said I cannot hear",
+      "communication",
+      "routine"
+    ],
+    [
+      "I need help communicating with the clerk before the counter closes",
+      "communication",
+      "time_sensitive"
+    ],
+    [
+      "When someone is free please pick up the bag I dropped",
+      "practical",
+      "routine"
+    ],
+    [
+      "Could you reach a product on the high shelf for me",
+      "practical",
+      "routine"
+    ],
+    [
+      "Please open the door quickly before my bus leaves",
+      "practical",
+      "time_sensitive"
+    ],
+    [
+      "A visitor is having chest pain and struggling to breathe",
+      "medical_safety",
+      "emergency"
+    ],
+    [
+      "Someone fainted and is unconscious at the station",
+      "medical_safety",
+      "emergency"
+    ],
+    [
+      "There is smoke and a fire near the exit",
+      "medical_safety",
+      "emergency"
+    ],
+    [
+      "I need to ask a staff member about available services",
+      "other",
+      "routine"
+    ],
+    [
+      "I have a general question about today's programme",
+      "other",
+      "routine"
+    ],
+    [
+      "I need assistance but do not know how to explain the problem",
+      "other",
+      "routine"
+    ]
+  ],
+  "multilingual": {
+    "bn": {
+      "mobility": [
+        "হুইলচেয়ার নিয়ে সিঁড়ি উঠতে পারছি না",
+        "আমাকে র‍্যাম্প খুঁজে দিন",
+        "লিফট বন্ধ আছে অন্য পথ দরকার",
+        "হাঁটার লাঠি নিয়ে ঢুকতে সাহায্য করুন",
+        "হুইলচেয়ার নিয়ে উঁচু ফুটপাত পার হতে সাহায্য চাই",
+        "সিঁড়ি ছাড়া উপরের তলায় যেতে চাই"
+      ],
+      "navigation": [
+        "আমি পথ হারিয়ে ফেলেছি",
+        "রিসেপশন কোথায় বলে দিন",
+        "স্টেশনের প্ল্যাটফর্মে যাওয়ার পথ দেখান",
+        "ক্লাসরুম খুঁজে পাচ্ছি না",
+        "বাস স্টপ কোন দিকে",
+        "আমাকে গেট পর্যন্ত পথ দেখিয়ে দিন"
+      ],
+      "communication": [
+        "আমি কথা বলতে পারি না আমার বার্তা বুঝিয়ে দিন",
+        "ইশারা ভাষার দোভাষী চাই",
+        "ঘোষণা শুনতে পাচ্ছি না",
+        "আমার লেখা বার্তা পড়ে শোনান",
+        "কর্মী কী বলছেন অনুবাদ করে দিন",
+        "ইশারা বুঝতে সাহায্য করুন"
+      ],
+      "practical": [
+        "ব্যাগটা তুলতে সাহায্য করুন",
+        "চাবি পড়ে গেছে তুলে দিন",
+        "দরজাটা খুলে ধরুন",
+        "তাক থেকে বোতলটা নামিয়ে দিন",
+        "ফোনটা মাটিতে পড়ে গেছে",
+        "ফর্ম পূরণ করতে সাহায্য করুন"
+      ],
+      "medical_safety": [
+        "একজন অজ্ঞান হয়ে গেছেন",
+        "অ্যাম্বুলেন্স ডাকুন",
+        "শ্বাস নিতে পারছি না",
+        "বুকে প্রচণ্ড ব্যথা হচ্ছে",
+        "প্রচুর রক্তপাত হচ্ছে",
+        "আগুন লেগেছে আমি আটকে আছি"
+      ],
+      "other": [
+        "সাধারণ তথ্য জানতে চাই",
+        "আজকের অনুষ্ঠানের সময় জানতে চাই",
+        "কোন পরিষেবা পাওয়া যায়",
+        "আমার একটা প্রশ্ন আছে",
+        "খোলার সময় বলুন",
+        "কর্মীর সঙ্গে কথা বলতে চাই"
+      ],
+      "routine": [
+        "তাড়া নেই পরে সাহায্য করুন",
+        "সময় হলে ব্যাগটা তুলে দিন",
+        "আমি নিরাপদে আছি অপেক্ষা করতে পারি",
+        "কাল সাহায্য লাগবে",
+        "সুবিধা হলে পথ দেখান",
+        "জরুরি নয় শুধু তথ্য চাই"
+      ],
+      "time_sensitive": [
+        "এখনই সাহায্য করুন ট্রেন ছেড়ে যাবে",
+        "তাড়াতাড়ি আসুন দরজায় আটকে আছি",
+        "পাঁচ মিনিটের মধ্যে ক্লাস শুরু হবে",
+        "এখন সিঁড়িতে আটকে আছি",
+        "বাস চলে যাবে দ্রুত সাহায্য চাই",
+        "গেট বন্ধ হওয়ার আগে আসুন"
+      ],
+      "emergency": [
+        "শ্বাস নিতে পারছি না অ্যাম্বুলেন্স ডাকুন",
+        "একজন অজ্ঞান হয়ে গেছেন",
+        "বুকে তীব্র ব্যথা হচ্ছে",
+        "প্রচুর রক্তপাত হচ্ছে",
+        "আগুন লেগেছে",
+        "প্রাণের ঝুঁকিতে আছি"
+      ]
+    },
+    "hi": {
+      "mobility": [
+        "व्हीलचेयर से सीढ़ियां नहीं चढ़ सकता",
+        "रैंप ढूंढने में मदद करें",
+        "लिफ्ट बंद है दूसरा रास्ता चाहिए",
+        "चलने की छड़ी लेकर प्रवेश करने में मदद करें",
+        "ऊंचे फुटपाथ पर व्हीलचेयर ले जाने में सहायता चाहिए",
+        "बिना सीढ़ी ऊपर जाना है"
+      ],
+      "navigation": [
+        "मैं रास्ता भूल गया हूं",
+        "रिसेप्शन कहां है",
+        "रेलवे प्लेटफॉर्म का रास्ता बताएं",
+        "कक्षा नहीं मिल रही",
+        "बस स्टॉप किस तरफ है",
+        "मुझे मुख्य गेट तक रास्ता दिखाएं"
+      ],
+      "communication": [
+        "मैं बोल नहीं सकता मेरा संदेश समझाएं",
+        "सांकेतिक भाषा का दुभाषिया चाहिए",
+        "घोषणा सुनाई नहीं दे रही",
+        "मेरा लिखा संदेश पढ़कर सुनाएं",
+        "कर्मचारी क्या कह रहे हैं अनुवाद करें",
+        "इशारे समझने में मदद करें"
+      ],
+      "practical": [
+        "भारी बैग उठाने में मदद करें",
+        "चाबी गिर गई उठा दें",
+        "दरवाजा खोलकर रखें",
+        "शेल्फ से बोतल उतार दें",
+        "मेरा फोन जमीन पर गिर गया",
+        "फॉर्म भरने में मदद करें"
+      ],
+      "medical_safety": [
+        "कोई बेहोश हो गया है",
+        "एम्बुलेंस बुलाएं",
+        "सांस नहीं ले पा रहा हूं",
+        "सीने में तेज दर्द है",
+        "बहुत खून बह रहा है",
+        "आग लगी है और मैं फंसा हूं"
+      ],
+      "other": [
+        "सामान्य जानकारी चाहिए",
+        "कार्यक्रम का समय बताएं",
+        "कौन सी सेवाएं उपलब्ध हैं",
+        "मेरा एक सवाल है",
+        "खुलने का समय क्या है",
+        "किसी कर्मचारी से बात करनी है"
+      ],
+      "routine": [
+        "जल्दी नहीं है बाद में मदद करें",
+        "समय मिले तो बैग उठा दें",
+        "मैं सुरक्षित हूं इंतजार कर सकता हूं",
+        "कल सहायता चाहिए",
+        "सुविधा हो तो रास्ता बताएं",
+        "जरूरी नहीं बस जानकारी चाहिए"
+      ],
+      "time_sensitive": [
+        "अभी मदद करें ट्रेन छूट जाएगी",
+        "जल्दी आएं मैं दरवाजे पर फंसा हूं",
+        "पांच मिनट में कक्षा शुरू होगी",
+        "अभी सीढ़ियों पर अटका हूं",
+        "बस जाने वाली है तुरंत सहायता चाहिए",
+        "गेट बंद होने से पहले आएं"
+      ],
+      "emergency": [
+        "सांस नहीं आ रही एम्बुलेंस बुलाएं",
+        "कोई बेहोश हो गया है",
+        "सीने में तेज दर्द है",
+        "बहुत खून बह रहा है",
+        "आग लगी है",
+        "जान का खतरा है"
+      ]
+    },
+    "hinglish": {
+      "mobility": [
+        "wheelchair se stairs nahi chadh sakta",
+        "mujhe ramp dhoond do",
+        "lift band hai upar kaise jaun",
+        "walking stick ke saath entry mein help karo",
+        "wheelchair ko footpath par chadhana hai",
+        "seedhi ke bina upper floor jana hai"
+      ],
+      "navigation": [
+        "main rasta bhool gaya",
+        "reception kahan hai",
+        "platform ka rasta batao",
+        "classroom nahi mil raha",
+        "bus stop kidhar hai",
+        "gate tak guide kar do"
+      ],
+      "communication": [
+        "main bol nahi sakta mera message samjhao",
+        "sign language interpreter chahiye",
+        "announcement sun nahi pa raha",
+        "mera likha message padh do",
+        "staff kya bol raha hai translate karo",
+        "ishare samajhne mein help karo"
+      ],
+      "practical": [
+        "mera bag utha do",
+        "chabi gir gayi utha do",
+        "darwaza khol do",
+        "shelf se bottle utar do",
+        "phone zameen par gir gaya",
+        "form bharne mein help karo"
+      ],
+      "medical_safety": [
+        "koi behosh ho gaya hai",
+        "ambulance bulao",
+        "saans nahi le pa raha",
+        "seene mein tez dard hai",
+        "bahut khoon beh raha hai",
+        "aag lagi hai main phansa hun"
+      ],
+      "other": [
+        "general information chahiye",
+        "event ka time batao",
+        "kaunsi services available hain",
+        "mera ek sawal hai",
+        "opening time kya hai",
+        "staff se baat karni hai"
+      ],
+      "routine": [
+        "jaldi nahi hai baad mein help karo",
+        "time mile to bag utha dena",
+        "main safe hun wait kar sakta hun",
+        "kal help chahiye",
+        "jab free ho rasta bata dena",
+        "urgent nahi bas information chahiye"
+      ],
+      "time_sensitive": [
+        "abhi help karo train chhoot jayegi",
+        "jaldi aao entrance par phansa hun",
+        "class paanch minute mein shuru hai",
+        "abhi stairs par atka hun",
+        "bus jaane wali hai turant help karo",
+        "gate band hone se pehle aao"
+      ],
+      "emergency": [
+        "saans nahi aa rahi ambulance bulao",
+        "koi behosh ho gaya hai",
+        "seene mein tez dard hai",
+        "bahut khoon beh raha hai",
+        "aag lagi hai",
+        "jaan ka khatra hai"
+      ]
+    },
+    "banglish": {
+      "mobility": [
+        "wheelchair niye siri uthte parchi na",
+        "amake ramp khuje dao",
+        "lift bondho opore jabo ki kore",
+        "walking stick niye dhukte help koro",
+        "wheelchair niye footpath e uthte hobe",
+        "siri chara upper floor e jete chai"
+      ],
+      "navigation": [
+        "ami rasta hariye felechi",
+        "reception kothay",
+        "platform er rasta dekhao",
+        "classroom khuje pacchi na",
+        "bus stop kon dike",
+        "gate porjonto guide koro"
+      ],
+      "communication": [
+        "ami kotha bolte pari na amar message bujhiye dao",
+        "sign language interpreter chai",
+        "announcement shunte pacchi na",
+        "amar lekha message pore dao",
+        "staff ki bolche translate koro",
+        "ishara bujhte help koro"
+      ],
+      "practical": [
+        "bag ta tule dao",
+        "chabi pore geche tule dao",
+        "dorja khule dao",
+        "shelf theke bottle namiye dao",
+        "phone matite pore geche",
+        "form fill korte help koro"
+      ],
+      "medical_safety": [
+        "keu ogyan hoye geche",
+        "ambulance dako",
+        "shash nite parchi na",
+        "buke khub betha hocche",
+        "onek rokto ber hocche",
+        "agun legeche ami atke achi"
+      ],
+      "other": [
+        "general information chai",
+        "event er time bolo",
+        "ki ki service ache",
+        "amar ekta proshno ache",
+        "opening time koto",
+        "staff er sathe kotha bolte chai"
+      ],
+      "routine": [
+        "tara nei pore help koro",
+        "somoy hole bag ta tule dio",
+        "ami safe achi wait korte pari",
+        "kal help lagbe",
+        "free hole rasta dekhiye dio",
+        "urgent na sudhu information chai"
+      ],
+      "time_sensitive": [
+        "ekhoni help koro train chere debe",
+        "taratari eso entrance e atke achi",
+        "panch minute e class shuru hobe",
+        "ekhon siri te atke achi",
+        "bus chole jabe taratari help chai",
+        "gate bondho howar age eso"
+      ],
+      "emergency": [
+        "shash nite parchi na ambulance dako",
+        "keu ogyan hoye geche",
+        "buke prochondo betha",
+        "onek rokto ber hocche",
+        "agun legeche",
+        "praner jhuki ache"
+      ]
+    }
+  },
+  "multilingual_evaluation": {
+    "bn": [
+      [
+        "হুইলচেয়ারের জন্য এখনই লিফট দরকার",
+        "mobility",
+        "time_sensitive"
+      ],
+      [
+        "সময় হলে আমাকে র‍্যাম্পের পথ দেখান",
+        "mobility",
+        "routine"
+      ],
+      [
+        "রিসেপশনে যাওয়ার রাস্তা বলে দিন তাড়া নেই",
+        "navigation",
+        "routine"
+      ],
+      [
+        "প্ল্যাটফর্ম খুঁজে পাচ্ছি না ট্রেন চলে যাবে",
+        "navigation",
+        "time_sensitive"
+      ],
+      [
+        "আমি শুনতে পাই না ঘোষণাটা লিখে দিন সময় হলে",
+        "communication",
+        "routine"
+      ],
+      [
+        "তাড়া নেই আমার পড়ে যাওয়া চাবিটা তুলে দিন",
+        "practical",
+        "routine"
+      ],
+      [
+        "একজনের শ্বাসকষ্ট হচ্ছে অ্যাম্বুলেন্স লাগবে",
+        "medical_safety",
+        "emergency"
+      ],
+      [
+        "জরুরি নয় অনুষ্ঠানের সময় জানতে চাই",
+        "other",
+        "routine"
+      ]
+    ],
+    "hi": [
+      [
+        "अभी व्हीलचेयर के लिए लिफ्ट चाहिए",
+        "mobility",
+        "time_sensitive"
+      ],
+      [
+        "समय मिले तो रैंप का रास्ता दिखाएं",
+        "mobility",
+        "routine"
+      ],
+      [
+        "रिसेप्शन का रास्ता बताएं जल्दी नहीं",
+        "navigation",
+        "routine"
+      ],
+      [
+        "प्लेटफॉर्म नहीं मिल रहा ट्रेन छूट जाएगी",
+        "navigation",
+        "time_sensitive"
+      ],
+      [
+        "मैं सुन नहीं पाता घोषणा लिख दें जब समय हो",
+        "communication",
+        "routine"
+      ],
+      [
+        "जल्दी नहीं मेरी गिरी हुई चाबी उठा दें",
+        "practical",
+        "routine"
+      ],
+      [
+        "किसी को सांस लेने में तकलीफ है एम्बुलेंस चाहिए",
+        "medical_safety",
+        "emergency"
+      ],
+      [
+        "जरूरी नहीं कार्यक्रम का समय जानना है",
+        "other",
+        "routine"
+      ]
+    ],
+    "hinglish": [
+      [
+        "abhi wheelchair ke liye lift chahiye",
+        "mobility",
+        "time_sensitive"
+      ],
+      [
+        "jab free ho ramp ka rasta dikha dena",
+        "mobility",
+        "routine"
+      ],
+      [
+        "reception ka rasta bata dena no hurry",
+        "navigation",
+        "routine"
+      ],
+      [
+        "platform nahi mil raha train chhoot rahi hai",
+        "navigation",
+        "time_sensitive"
+      ],
+      [
+        "sun nahi sakta announcement likh do jab time mile",
+        "communication",
+        "routine"
+      ],
+      [
+        "jaldi nahi meri giri chabi utha dena",
+        "practical",
+        "routine"
+      ],
+      [
+        "kisi ko saans lene mein dikkat hai ambulance chahiye",
+        "medical_safety",
+        "emergency"
+      ],
+      [
+        "urgent nahi programme ka time janna hai",
+        "other",
+        "routine"
+      ]
+    ],
+    "banglish": [
+      [
+        "ekhoni wheelchair er jonno lift chai",
+        "mobility",
+        "time_sensitive"
+      ],
+      [
+        "somoy hole ramp er path dekhao",
+        "mobility",
+        "routine"
+      ],
+      [
+        "reception er rasta bolo tara nei",
+        "navigation",
+        "routine"
+      ],
+      [
+        "platform khuje pacchi na train chole jabe",
+        "navigation",
+        "time_sensitive"
+      ],
+      [
+        "shunte pai na announcement likhe dio free hole",
+        "communication",
+        "routine"
+      ],
+      [
+        "tara nei pore jawa chabi ta tule dio",
+        "practical",
+        "routine"
+      ],
+      [
+        "karor shash nite oshubidha hocche ambulance lagbe",
+        "medical_safety",
+        "emergency"
+      ],
+      [
+        "urgent na programme er somoy jante chai",
+        "other",
+        "routine"
+      ]
+    ]
+  }
+}

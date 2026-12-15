@@ -1,0 +1,44 @@
+/* UNVOX_MOBILE_HEADER_V1: responsive top controls */
+@media (max-width: 650px) {
+  html body #uv-dashboard-button,
+  html body #uv-hf-trigger,
+  html body #unvox-sos-trigger,
+  html body header.top .account {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    width: calc((100vw - 38px) / 4 - 1px) !important;
+    min-width: 0 !important;
+    max-width: calc((100vw - 38px) / 4 - 1px) !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 4px !important;
+    gap: 3px !important;
+    font-size: 12px !important;
+    letter-spacing: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    color: var(--ink, #f1e9dc) !important;
+    background: #092c2b !important;
+    border: 1px solid #668b88 !important;
+    border-radius: 12px !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  html body #uv-dashboard-button .uv-logo { display: none !important; }
+  html body #unvox-sos-trigger { border-color: #ff846d !important; color: #ffb29f !important; }
+  html body header.top .account { display: block !important; text-overflow: ellipsis !important; }
+  html body #uv-companion { overflow: visible !important; }
+  html body #uv-hf-panel:not([hidden]) {
+    position: fixed !important;
+    inset: 64px 10px auto 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 80px) !important;
+    overflow: auto !important;
+    box-sizing: border-box !important;
+  }
+  html body main.shell:not(:has(.landing)) { padding-top: 68px !important; }
+}

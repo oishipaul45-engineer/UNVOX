@@ -125,6 +125,8 @@ function relayPage(){
       encodeURIComponent(key);
 
     host.appendChild(frame);
+
+    
 }
 
 function render(){stopGestureStudio();destroyWebGL();stopMic();if(state.page==='voice')voice();else if(state.page==='adapt')adapt();else if(state.page==='insight')insight();else if(state.page==='memory')memory();else if(state.page==='relay')relayPage();else landing();if(['voice','insight'].includes(state.page))setupWebGL();}
