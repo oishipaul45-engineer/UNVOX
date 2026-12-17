@@ -58,8 +58,29 @@ def memory_error(exc: Exception):
     raise HTTPException(503, "Geniffy memory service unavailable; nothing was saved") from exc
 
 
+
 @contextmanager
 def db():
+    mode = os.getenv("UNVOX_DATABASE", "sqlite").strip().lower()
+    if mode == "postgres":
+        from backend.postgres_compat import connect
+        url = os.getenv("DATABASE_URL")
+        if not url:
+            raise RuntimeError("DATABASE_URL is missing")
+        con = connect(url)
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.raw.rollback()
+            raise
+        finally:
+            con.close()
+        return
+
+    if mode != "sqlite":
+        raise RuntimeError("UNVOX_DATABASE must be sqlite or postgres")
+
     con = sqlite3.connect(DB, timeout=10)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA busy_timeout=10000")
@@ -71,46 +92,100 @@ def db():
         con.close()
 
 
-with db() as con:
-    con.executescript("""
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      session_token_hash TEXT UNIQUE
-    );
-    CREATE TABLE IF NOT EXISTS incidents (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      category TEXT NOT NULL,
-      location TEXT NOT NULL,
-      description TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    );
-    CREATE INDEX IF NOT EXISTS unvox_incidents_user_recent
-      ON incidents(user_id, id DESC);
-    CREATE INDEX IF NOT EXISTS unvox_incidents_user_patterns
-      ON incidents(user_id, category, location);
-
-    CREATE TABLE IF NOT EXISTS unvox_sos_attempts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      attempted_at REAL NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS unvox_sos_attempts_user_time
-      ON unvox_sos_attempts(user_id, attempted_at);
-
-    CREATE TABLE IF NOT EXISTS unvox_sos_receipts (
-      sid TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL,
-      created_at REAL NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS unvox_sos_receipts_user
-      ON unvox_sos_receipts(user_id, sid);
-    """)
+if os.getenv("UNVOX_DATABASE", "sqlite").strip().lower() == "postgres":
+    with db() as con:
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+          id BIGSERIAL PRIMARY KEY,
+          username TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          session_token_hash TEXT UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS incidents (
+          id BIGSERIAL PRIMARY KEY,
+          user_id BIGINT NOT NULL REFERENCES users(id),
+          category TEXT NOT NULL,
+          location TEXT NOT NULL,
+          description TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS unvox_incidents_user_recent
+          ON incidents(user_id, id DESC);
+        CREATE INDEX IF NOT EXISTS unvox_incidents_user_patterns
+          ON incidents(user_id, category, location);
+        CREATE TABLE IF NOT EXISTS unvox_sos_attempts (
+          id BIGSERIAL PRIMARY KEY,
+          user_id BIGINT NOT NULL,
+          attempted_at DOUBLE PRECISION NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS unvox_sos_attempts_user_time
+          ON unvox_sos_attempts(user_id, attempted_at);
+        CREATE TABLE IF NOT EXISTS unvox_sos_receipts (
+          sid TEXT PRIMARY KEY,
+          user_id BIGINT NOT NULL,
+          created_at DOUBLE PRECISION NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS unvox_sos_receipts_user
+          ON unvox_sos_receipts(user_id, sid);
+        CREATE TABLE IF NOT EXISTS causezero_reports (
+          user_id BIGINT NOT NULL,
+          lat_cell INTEGER NOT NULL,
+          lon_cell INTEGER NOT NULL,
+          category TEXT NOT NULL,
+          PRIMARY KEY(user_id,lat_cell,lon_cell,category)
+        );
+        CREATE TABLE IF NOT EXISTS unvox_dna_keys (
+          user_id BIGINT PRIMARY KEY,
+          external_id TEXT UNIQUE NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS unvox_access_dna (
+          user_id BIGINT PRIMARY KEY,
+          profile TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS unvox_ace_barriers (
+          user_id BIGINT NOT NULL,
+          category TEXT NOT NULL,
+          count INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY(user_id,category)
+        );
+        """)
+else:
+    with db() as con:
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          username TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL,
+          session_token_hash TEXT UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS incidents (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          category TEXT NOT NULL,
+          location TEXT NOT NULL,
+          description TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY(user_id) REFERENCES users(id)
+        );
+        CREATE INDEX IF NOT EXISTS unvox_incidents_user_recent
+          ON incidents(user_id, id DESC);
+        CREATE INDEX IF NOT EXISTS unvox_incidents_user_patterns
+          ON incidents(user_id, category, location);
+        CREATE TABLE IF NOT EXISTS unvox_sos_attempts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          attempted_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS unvox_sos_attempts_user_time
+          ON unvox_sos_attempts(user_id, attempted_at);
+        CREATE TABLE IF NOT EXISTS unvox_sos_receipts (
+          sid TEXT PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS unvox_sos_receipts_user
+          ON unvox_sos_receipts(user_id, sid);
+        """)
 
 
 def hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -177,8 +252,8 @@ def health():
 def signup(body: AuthIn):
     try:
         with db() as con:
-            cursor = con.execute("INSERT INTO users(username, password_hash) VALUES (?, ?)", (body.username.lower(), hash_password(body.password)))
-            uid = cursor.lastrowid
+            cursor = con.execute("INSERT INTO users(username, password_hash) VALUES (?, ?) RETURNING id", (body.username.lower(), hash_password(body.password)))
+            uid = cursor.fetchone()[0]
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Username already taken")
     return {"token": new_session(uid), "username": body.username.lower()}
@@ -242,9 +317,9 @@ def submit_incident(body: IncidentIn, user=Depends(current_user)):
     note = f"I reported an accessibility barrier in {body.location}: {body.category}. {body.description}"
     source_id = remember(user["id"], note)
     with db() as con:
-        cursor = con.execute("INSERT INTO incidents(user_id,category,location,description) VALUES (?,?,?,?)",
+        cursor = con.execute("INSERT INTO incidents(user_id,category,location,description) VALUES (?,?,?,?) RETURNING id",
                              (user["id"], body.category, body.location, body.description))
-        incident_id = cursor.lastrowid
+        incident_id = cursor.fetchone()[0]
     return {"incident_id": incident_id, "source_id": source_id, "saved": True,
             "sharing": "private", "notice": "Community aggregation is not enabled in this MVP."}
 
@@ -412,7 +487,13 @@ def _uvp_reserve_sms_attempt(user_id: int, now=None):
         now = time.time()
 
     with db() as con:
-        con.execute("BEGIN IMMEDIATE")
+        if os.getenv("UNVOX_DATABASE", "sqlite").strip().lower() == "postgres":
+            con.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(?))",
+                (f"unvox-sos:{user_id}",)
+            )
+        else:
+            con.execute("BEGIN IMMEDIATE")
         con.execute(
             "DELETE FROM unvox_sos_attempts WHERE attempted_at < ?",
             (now - 3600,)

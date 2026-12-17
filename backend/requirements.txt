@@ -4,3 +4,4 @@ pydantic>=2,<3
 geniffy>=0.2
 python-dotenv>=1,<2
 edge-tts>=7,<9
+pg8000>=1.31,<2

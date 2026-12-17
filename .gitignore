@@ -76,3 +76,4 @@ community-qr-runtime.js
 *.pre-upgrade*
 dist/
 
+.neon
