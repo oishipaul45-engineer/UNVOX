@@ -10,6 +10,8 @@ services:
     envVars:
       - key: UNVOX_DATABASE
         value: postgres
+      - key: PYTHON_VERSION
+        value: "3.12.10"
       - key: DATABASE_URL
         sync: false
       - key: GENIFFY_API_KEY
