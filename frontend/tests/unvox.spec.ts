@@ -1,3 +1,8 @@
+async function navigate(page:Page,name:string){
+  await page.locator('#uv-dashboard-button').click();
+  await page.locator('[data-uv-page='+name+']').click();
+  await expect(page).toHaveURL(new RegExp('#'+name+'$'));
+}
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -15,10 +20,13 @@ async function signIn(page: Page) {
     await route.fulfill({json:data});
   });
   await page.goto('/');
-  await page.getByLabel('Username', {exact:true}).fill('test_user');
+  await page.locator('#account').click();
+  await page.locator('#username').fill('test_user');
   await page.getByLabel('Password', {exact:true}).fill('test-password');
-  await page.getByRole('button', {name:'Sign in',exact:true}).click();
-  await expect(page.getByRole('navigation')).toBeVisible();
+  await page.locator('#auth-form [type=submit]').click();
+  await expect(page.locator('#auth-form')).toHaveCount(0);
+  await expect(page.locator('#account')).toContainText('test_user');
+  await navigate(page,'voice');
 }
 
 test('landing, keyboard entry, reduced motion and mobile reflow', async ({page}) => {
@@ -26,8 +34,9 @@ test('landing, keyboard entry, reduced motion and mobile reflow', async ({page})
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   await expect(page).toHaveTitle(/UNVOX/);
+  await expect(page.locator('.uv-phase1-skip')).toBeAttached();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', {name:'Skip to sign in'})).toBeFocused();
+  await expect(page.getByRole('link', {name:'Skip to main content'})).toBeFocused();
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
@@ -36,56 +45,60 @@ test('landing, keyboard entry, reduced motion and mobile reflow', async ({page})
 test('input preferences change DOM order, scale and contrast', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await signIn(page);
-  await page.getByRole('button', {name:/02 Adapt/}).click();
-  await page.getByLabel('01 / Type scale').selectOption('extra-large');
-  await page.getByRole('button', {name:'High contrast'}).click();
-  await page.getByLabel('04 / Preferred input').selectOption('typed text');
-  await expect(page.locator('.unvox')).toHaveClass(/high-contrast/);
-  await expect(page.locator('.specimen-foot')).toContainText('125% TYPE');
+  await navigate(page,'adapt');
+  await page.getByLabel('Text size',{exact:true}).selectOption('extra-large');
+  await page.locator('#contrast').check();
+  await page.locator('#method').selectOption('typing');
+  await expect(page.locator('body')).toHaveAttribute('data-contrast','true');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.style.getPropertyValue('--scale'))).toBe('1.20');
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
-  await page.getByRole('button', {name:/01 Voice/}).click();
-  await expect(page.locator('.communication').locator('textarea,button').first()).toHaveJSProperty('tagName','TEXTAREA');
-  await page.getByLabel('Your message').fill('Please guide me');
+  await navigate(page,'voice');
+  await expect(page.locator('[data-mode=type]')).toHaveClass(/selected/);
+  await expect(page.locator('#symbol-controls button')).toHaveCount(0);
+  await page.getByLabel('Your confirmed message').fill('Please guide me');
   await page.getByRole('button', {name:'Confirm & remember'}).click();
-  await expect(page.locator('.notice')).toContainText('saved to Geniffy');
+  await expect(page.locator('#notice')).toContainText(/saved to Geniffy/i);
 });
 
 test('real response fields reach memory and private incident views', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await signIn(page);
-  await page.getByRole('button', {name:/03 Insight/}).click();
-  await expect(page.locator('.report-list li')).toHaveCount(2);
-  await expect(page.locator('.edge')).toHaveCount(1);
-  await page.locator('.report-list button').first().click();
-  await expect(page.locator('.report-detail')).toContainText('same category');
+  await navigate(page,'insight');
+  await expect(page.locator('.issue .mini-list li')).toHaveCount(2);
+  await expect(page.locator('.issue .count')).toHaveText('2 reports');
+  await page.locator('.issue summary').first().click();
+  await expect(page.locator('.issue details[open]')).toContainText('same category');
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
-  await page.getByRole('button', {name:/04 Memory/}).click();
+  await navigate(page,'memory');
   await page.getByRole('button', {name:'Retrieve from Geniffy'}).click();
-  await expect(page.locator('.memory-output')).toHaveText('Test fixture: Bengali, large text.');
+  await expect(page.locator('#memory-result')).toHaveText('Test fixture: Bengali, large text.');
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
-  await page.getByRole('button', {name:'Sign out'}).click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('#account').click();
   expect(await page.evaluate(() => sessionStorage.getItem('sentra_token'))).toBeNull();
-  await expect(page.locator('.memory-output')).toHaveCount(0);
+  await expect(page.locator('#memory-result')).toHaveCount(0);
 });
 
 test('API errors never become successful memory writes', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await signIn(page);
   await page.route('**/api/communicate', route => route.fulfill({status:503,json:{detail:'Memory service unavailable'}}));
-  await page.getByLabel('Your message').fill('Keep my confirmed message');
+  await page.getByLabel('Your confirmed message').fill('Keep my confirmed message');
   await page.getByRole('button', {name:'Confirm & remember'}).click();
-  await expect(page.locator('.notice')).toContainText('Memory service unavailable');
-  await expect(page.getByLabel('Your message')).toHaveValue('Keep my confirmed message');
+  await expect(page.locator('#notice')).toContainText('Memory service unavailable');
+  await expect(page.getByLabel('Your confirmed message')).toHaveValue('Keep my confirmed message');
 });
 
 test('WebGL mounts, pauses and falls back without blocking entry', async ({page}) => {
-  await page.goto('/');
-  await expect(page.locator('canvas')).toBeVisible();
-  await page.getByRole('button', {name:'Pause motion'}).click();
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.locator('.static-organism')).toBeVisible();
-  await page.getByRole('link', {name:'Find your expression'}).click();
-  await expect(page.getByLabel('Username', {exact:true})).toBeInViewport();
+  await page.goto('/#voice');
+  await expect(page.locator('.artwork canvas')).toBeVisible();
+  await navigate(page,'adapt');
+  await page.locator('#reduce').check();
+  await navigate(page,'voice');
+  await expect(page.locator('.artwork canvas')).toHaveCount(0);
+  await expect(page.locator('.artwork img')).toBeVisible();
+  await page.locator('#account').click();
+  await expect(page.locator('#username')).toBeInViewport();
 });
 
 test('microphone denial keeps text communication available', async ({page}) => {
@@ -95,9 +108,9 @@ test('microphone denial keeps text communication available', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await signIn(page);
   await page.getByRole('button', {name:'Enable microphone'}).click();
-  await expect(page.getByRole('alert')).toContainText('permission was declined');
-  await page.getByLabel('Your message').fill('I can still type');
-  await expect(page.getByRole('button', {name:'Speak aloud'})).toBeEnabled();
+  await expect(page.locator('#notice')).toContainText('permission was declined');
+  await page.getByLabel('Your confirmed message').fill('I can still type');
+  await expect(page.getByRole('button', {name:'Speak message aloud'})).toBeEnabled();
 });
 
 test('late permission result is released after cancellation', async ({page}) => {

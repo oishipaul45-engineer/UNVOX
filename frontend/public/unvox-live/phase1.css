@@ -1,0 +1,18 @@
+
+/* UNVOX PHASE 1 */
+#uv-ability-suite{box-sizing:border-box;width:min(1160px,100%);margin:0 auto;padding:clamp(28px,6vw,80px) clamp(16px,5vw,56px);color:var(--ink,#f1e9dc)}
+#uv-ability-suite h2{font-size:clamp(28px,5vw,56px);line-height:1.1;margin:12px 0;font-weight:500;letter-spacing:-.04em}
+#uv-ability-suite .uv-suite-intro{max-width:650px;line-height:1.6;margin:0 0 26px}
+#uv-ability-suite .uv-suite-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#uv-ability-suite .uv-suite-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1px solid #71817e;border-radius:16px;padding:17px;min-height:128px;box-sizing:border-box;background:#102b2b;color:#f8f5ee;position:relative;text-align:left}
+#uv-ability-suite .uv-suite-card svg{width:29px;height:29px;color:var(--accent);flex:none}
+#uv-ability-suite .uv-suite-card h3{font-size:19px;letter-spacing:.025em;margin:0;font-weight:650;color:inherit}
+#uv-ability-suite .uv-suite-card p{margin:0;font-size:15px;line-height:1.5;color:inherit}
+#uv-ability-suite .uv-suite-card small{color:#d0dedb;font-size:13px;line-height:1.4}
+#uv-ability-suite .uv-suite-card a,#uv-ability-suite .uv-suite-card button{color:#fff;background:transparent;border:1px solid #9dbab4;border-radius:8px;min-height:44px;padding:8px 12px;text-decoration:none;font:inherit;cursor:pointer;margin-top:4px}
+#uv-ability-suite :focus-visible,.uv-phase1-skip:focus-visible,#uv-sms-status:focus-visible{outline:3px solid #ffce72!important;outline-offset:4px!important}
+.uv-phase1-skip{position:fixed;top:8px;left:8px;z-index:2147483647;padding:12px;background:#fff;color:#000;transform:translateY(-160%)}.uv-phase1-skip:focus{transform:none}
+#uv-sms-status{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:540px){#uv-ability-suite .uv-suite-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#uv-ability-suite *,#uv-ability-suite *::before,#uv-ability-suite *::after{animation:none!important;transition:none!important}}
+@media(forced-colors:active){#uv-ability-suite .uv-suite-card{border:1px solid CanvasText;background:Canvas;color:CanvasText}#uv-ability-suite .uv-suite-card small{color:CanvasText}}

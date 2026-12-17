@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "UNVOX \u2014 Every voice matters",
+  "short_name": "UNVOX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#081f20",
+  "theme_color": "#102b2b",
+  "description": "Accessibility, communication and personal continuity.",
+  "icons": [
+    {
+      "src": "/unvox-live/phase4-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/unvox-live/phase4-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

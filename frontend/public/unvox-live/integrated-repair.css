@@ -1,0 +1,11 @@
+/* UNVOX INTEGRATED REPAIR V1 */
+html body #uv-companion.uv-sense-engine{display:block!important;visibility:visible!important;opacity:1!important;overflow:visible!important;pointer-events:auto!important;z-index:90010!important}
+html body #uv-hf-trigger{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+html body #uv-hf-panel[hidden]{display:none!important}
+html body #uv-hf-panel:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;position:fixed!important;inset:80px 20px auto auto!important;width:min(360px,calc(100vw - 40px))!important;max-height:calc(100dvh - 100px)!important;overflow:auto!important;z-index:90025!important}
+html body #unvox-sos-overlay:not([hidden]){z-index:100000!important}
+#uv-ability-suite .uv-suite-card button{cursor:pointer;pointer-events:auto;position:relative;z-index:1}
+#uv-ability-suite .uv-suite-card::before,#uv-ability-suite .uv-suite-card::after{pointer-events:none}
+#uv-ability-suite #uv2-workspace{margin:24px 0 0;width:100%;max-width:100%;scroll-margin-top:90px;box-sizing:border-box}
+#uv-ability-suite{scroll-margin-top:90px}
+@media(max-width:650px){html body #uv-hf-panel:not([hidden]){inset:64px 10px auto 10px!important;width:auto!important;max-height:calc(100dvh - 80px)!important}}

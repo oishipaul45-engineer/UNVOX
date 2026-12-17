@@ -1,6 +1,6 @@
 /* UNVOX Gesture Studio: local camera inference + optional on-device kNN training.
  * Nothing is spoken, saved to Geniffy, or added to the message without confirmation.
- * No camera frames or landmarks are transmitted to UNVOX servers.
+ * Camera frames stay local. The optional Python model receives normalized landmarks only when enabled.
  */
 const BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
@@ -59,7 +59,9 @@ function classify(v, samples) {
  if (ranking[0][1]/total < .67) return null;
  return {phrase:ranking[0][0],confidence:ranking[0][1]/total,source:'Personalized kNN'};
 }
+let cameraRevision=0;
 export function stopGestureStudio() {
+ cameraRevision++;
  const session = running; if (!session) return;
  running = null;
  session.active = false;
@@ -152,15 +154,18 @@ export function mountGestureStudio({container, onApply}) {
   if(!navigator.mediaDevices?.getUserMedia){status('Camera access requires localhost or HTTPS in a supported browser.',true);return;}
   status('Requesting camera permission and loading MediaPipe model…');
   const button=get('#unvox-camera-start');button.disabled=true;
+  const revision=++cameraRevision;
   let stream=null, recognizer=null;
   try{
    // Lazy-load heavy WASM only after explicit camera consent.
    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+   if(revision!==cameraRevision||!container.isConnected){stream.getTracks().forEach(t=>t.stop());return;}
+   running={active:true,stream,frame:0,root:container};
    video.srcObject=stream;await video.play();
    const {FilesetResolver,GestureRecognizer}=await import(/* @vite-ignore */ `${BASE}/vision_bundle.mjs`);
    const vision=await FilesetResolver.forVisionTasks(`${BASE}/wasm`);
    recognizer=await GestureRecognizer.createFromOptions(vision,{baseOptions:{modelAssetPath:MODEL,delegate:'CPU'},runningMode:'VIDEO',numHands:1});
-   if(!container.isConnected){stream.getTracks().forEach(t=>t.stop());recognizer.close();return;}
+   if(revision!==cameraRevision||!container.isConnected){stream.getTracks().forEach(t=>t.stop());recognizer.close();return;}
    session={active:true,stream,recognizer,frame:0,root:container};running=session;
    get('#unvox-camera-cover').hidden=true;status('Camera active · Show one hand');
    let previous=-1, previousAt=0;

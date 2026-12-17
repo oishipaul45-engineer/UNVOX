@@ -58,9 +58,9 @@
 
         <p id="unvox-sos-status" role="status" aria-live="polite"></p>
         <p class="sos-note">
-          This page cannot automatically dispatch emergency help or
-          confirm SMS delivery. Your device must complete the call
-          or message. Location is added only when you allow it.
+          Opening a dialer or message app does not confirm delivery.
+          On configured accounts, SENSE can request an SMS after your confirmation.
+          Location is added only when you allow it.
         </p>
       </section>`;
 
@@ -74,6 +74,7 @@
     };
 
     function openSOS() {
+      window.dispatchEvent(new CustomEvent('unvox-media',{detail:'emergency'}));
       overlay.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
@@ -82,6 +83,14 @@
     }
 
     function closeSOS() {
+      // Dismissing controls is not consent to stop an alarm.
+      const alarm=get('ll-alarm'),stop=get('ll-stop');
+      if(alarm?.disabled && stop && !stop.disabled){
+        status('Local alarm is active. Use Stop alarm or wait for it to finish before closing.');
+        stop.focus();
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('unvox-media',{detail:'release-emergency'}));
       overlay.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
@@ -107,7 +116,7 @@
       if (event.key !== 'Tab') return;
 
       const controls = [...panel.querySelectorAll(
-        'a[href],button:not([disabled]),input,textarea'
+        'a[href],button:not([disabled]),input,textarea,select'
       )].filter(el => el.getClientRects().length);
 
       const first = controls[0];

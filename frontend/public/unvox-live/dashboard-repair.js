@@ -116,6 +116,7 @@
 
         // Programmatic clicks still work on visually hidden navigation.
         original.click();
+        if(location.hash!=='#'+page)location.hash=page;
         setOpen(false);
       });
     });

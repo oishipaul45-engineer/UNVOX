@@ -1,6 +1,7 @@
 
 (() => {
   if (window.UNVOXHandsFree) return;
+  // UNVOX voice navigation v3
   window.UNVOXHandsFree = true;
 
   const Recognition =
@@ -67,6 +68,7 @@
 
   function updateUI() {
     if (trigger) {
+      if(trigger.dataset.active!==String(active))trigger.textContent=active?'SENSE • Active ▾':'SENSE ▾';
       trigger.setAttribute('aria-label',
         active ? 'SENSE voice assistant active' :
           'SENSE voice assistant');
@@ -75,8 +77,7 @@
 
     const mic = $('#mic-toggle');
     if (mic) {
-      const running = active && listening &&
-        phase === 'dictation';
+      const running = mic.getAttribute('aria-label')==='Disable microphone'||(active && listening && phase==='dictation');
       mic.classList.toggle('running', running);
       mic.setAttribute('aria-pressed', String(running));
     }
@@ -92,12 +93,23 @@
     try { recognition?.abort(); } catch {}
   }
 
+  let mediaOwner='';
+  window.addEventListener('unvox-media',({detail})=>{
+    if(detail.startsWith('release-')){
+      if(detail==='release-'+mediaOwner){mediaOwner='';schedule();}
+    }else if(detail!=='sense'&&detail!=='emergency'){
+      finishPractice();
+      mediaOwner=detail;
+      interruptSpeech();
+      abortRecognition();
+    }
+  });
   function schedule(delay = 350) {
     clearRestart();
 
-    if (!active || recognition || document.hidden ||
+    if (mediaOwner || !active || recognition || document.hidden ||
         (!speaking && processing) ||
-        (speaking && interruptBlocked)) return;
+        (speaking && (interruptBlocked||navSpeaking))) return;
 
     restartTimer = setTimeout(startRecognition, delay);
   }
@@ -285,7 +297,13 @@
 
   // Pause recognition while speaking to prevent self-transcription.
   function talk(text, lang) {
+    if(mediaOwner){
+      window.dispatchEvent(new CustomEvent('unvox-media',{detail:'sense'}));
+      mediaOwner='';
+    }
     ({text,lang}=senseSpeech(text,lang));
+    recordSenseResponse(text,lang);
+    const emergencyReply=$('#uv-sos-sense-reply');if(sosVisible()&&emergencyReply)emergencyReply.textContent=text;
     if (interrupted && processing) {
       return Promise.resolve();
     }
@@ -354,7 +372,93 @@
     });
   }
 
+  // Recognition practice consumes microphone results before normal routing.
+  // Keep only scores in memory, never the user's transcript or audio.
+  let practice=null;
+  const trials=[['Open Voice','voice'],['Open Insight','insight'],['Open Speak','speak'],
+    ['Switch to Echo','echo'],['Open Vision','vision']];
+  function practiceNote(note){
+    const el=$('#uv-hf-score');if(el)el.textContent=note;
+  }
+  function finishPractice(note='Practice cancelled.'){
+    if(!practice)return;
+    clearTimeout(practice.timer);
+    practice=null;
+    if(recognition)abortRecognition();
+    const b=$('#uv-hf-practice');
+    if(b){b.textContent='Test five commands';b.setAttribute('aria-pressed','false');}
+    practiceNote(note);
+  }
+  async function promptTrial(){
+    const p=practice;if(!p)return;
+    p.ready=false;
+    const question='Say “'+trials[p.i][0]+'”.';
+    practiceNote((p.i+1)+' of '+trials.length+'. '+question);
+    await navigationSpeech(question);
+    if(practice===p)p.ready=true;
+  }
+  function practiceReady(){
+    const p=practice;
+    if(!p?.ready||p.timer)return;
+    p.timer=setTimeout(()=>{
+      if(practice!==p||!p.ready)return;
+      if(!ordinaryCommand()||mediaOwner||document.hidden){finishPractice();return;}
+      if(!processing&&!speaking)void execute(()=>scoreTrial(''));
+      else finishPractice();
+    },10000);
+  }
+  async function scoreTrial(text){
+    const p=practice;
+    if(!p?.ready)return;
+    clearTimeout(p.timer);p.timer=null;p.ready=false;
+    if(/^(?:stop listening|stop sense|stop assistant)$/.test(plain(text))){stopSession();return;}
+    if(/^(?:stop|cancel|exit|stop test|cancel test|end practice|stop practice)$/.test(plain(text))){
+      finishPractice();await navigationSpeech('Practice cancelled.');return;
+    }
+    const [command,target]=trials[p.i];
+    if(text&&directRoute(text,conversationChoice)===target)p.correct++;
+    else p.missed.push(command);
+    p.i++;
+    if(p.i<trials.length){await promptTrial();return;}
+    const result=p.correct+' of '+trials.length+' commands matched on the first try.'+
+      (p.missed.length?' Missed: '+p.missed.join(', ')+'.':'');
+    finishPractice(result);
+    await navigationSpeech(result+' Practice complete.');
+  }
+  async function beginPractice(){
+    if(practice){finishPractice();return;}
+    if(!active||!ordinaryCommand()||mediaOwner||audioInput?.kind==='test'||document.hidden||language()!=='en-IN'){
+      practiceNote('Start listening in English (India) and finish the current action before testing.');return;
+    }
+    conversationChoice=false;
+    if(panel)panel.hidden=false;
+    trigger?.setAttribute('aria-expanded','true');
+    const b=$('#uv-hf-practice');
+    if(b){b.textContent='Cancel test';b.setAttribute('aria-pressed','true');}
+    practice={i:0,correct:0,missed:[],ready:false,timer:null};
+    await promptTrial();
+  }
+  function setupShortcuts(){
+    const b=$('#uv-hf-practice');
+    b.onclick=()=>{
+      if(practice){finishPractice();if(speaking)interruptSpeech();return;}
+      if(processing||speaking){practiceNote('Wait for the current reply to finish.');return;}
+      void execute(beginPractice);
+    };
+    for(const b of document.querySelectorAll('#uv-hf-quick button')){
+      b.onclick=()=>{
+        if(practice||!ordinaryCommand()||processing||mediaOwner||audioInput?.kind==='test'){
+          practiceNote('Finish or cancel the current action first.');return;
+        }
+        void execute(()=>navigateWorkspace(b.dataset.dest));
+      };
+    }
+  }
+
   function stopSession(announce = true) {
+    finishPractice();
+    conversationChoice=false;hintGiven=false; readingChunks=[]; sosNext=''; sosApproval='';
+    releaseInput('Microphone controls off.',false);
     clearMemoryDraft();
     session++;
     active = false;
@@ -363,11 +467,11 @@
     pendingAction = null;
     abortRecognition();
     const finish = finishSpeech;
-    window.speechSynthesis?.cancel();
+    if(speaking)window.speechSynthesis?.cancel();
     if (finish) finish();
 
-    if (announce) {
-      void talk('Voice assistant stopped.');
+    if (announce && !mediaOwner) {
+      void navigationSpeech('Voice assistant stopped.');
     } else {
       setStatus('Not listening');
     }
@@ -375,14 +479,104 @@
     updateUI();
   }
 
+  // The level check is local. Only an explicit boost request sends a processed
+  // track into the existing recognition service, for this active session only.
+  let audioInput=null;
+  function micNote(text){
+    const el=$('#uv-hf-level-note');if(el)el.textContent=text;
+  }
+  function releaseInput(note='',resume=true){
+    const job=audioInput;if(!job)return;
+    audioInput=null;
+    clearInterval(job.timer);clearTimeout(job.timeout);
+    if(job.output&&recognition)abortRecognition();
+    for(const stream of [job.stream,job.output])stream?.getTracks().forEach(t=>t.stop());
+    job.ctx?.close().catch(()=>{});
+    const test=$('#uv-hf-check'),boost=$('#uv-hf-boost');
+    if(test)test.textContent='Check microphone';
+    if(boost)boost.setAttribute('aria-pressed','false');
+    const meter=$('#uv-hf-level');if(meter)meter.hidden=true;
+    if(note)micNote(note);
+    if(resume&&active&&!document.hidden&&!mediaOwner)schedule(60);
+  }
+  async function useInput(kind){
+    if(practice){micNote('Finish or cancel the command test first.');return;}
+    if(audioInput?.kind===kind){releaseInput(kind==='test'?'Microphone check cancelled.':'Quiet speech boost off.');return;}
+    if(!active||mediaOwner||processing||speaking||!ordinaryCommand()||document.hidden){
+      micNote('Start listening and wait for the listening prompt before checking the microphone.');return;
+    }
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context||!navigator.mediaDevices?.getUserMedia){micNote('Microphone controls are unavailable in this browser.');return;}
+    releaseInput('',false);
+    const job=audioInput={kind,ready:false};
+    abortRecognition();
+    const meter=$('#uv-hf-level');
+    if(kind==='test')$('#uv-hf-check').textContent='Cancel microphone check';
+    else $('#uv-hf-boost').setAttribute('aria-pressed','true');
+    micNote('Preparing microphone. Allow access if asked.');
+    job.timeout=setTimeout(()=>{if(audioInput===job)releaseInput('Microphone did not start. Check browser permission.');},15000);
+    try{
+      const ctx=job.ctx=new Context();
+      await ctx.resume();
+      for(let i=0;i<60&&recognition&&audioInput===job;i++)await new Promise(resolve=>setTimeout(resolve,20));
+      if(audioInput!==job)return;
+      if(recognition||ctx.state!=='running')throw Error('busy');
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      if(audioInput!==job){stream.getTracks().forEach(t=>t.stop());return;}
+      job.stream=stream;
+      clearTimeout(job.timeout);
+      const track=stream.getAudioTracks()[0];
+      track.onended=()=>{if(audioInput===job)releaseInput('Microphone disconnected.');};
+      const source=ctx.createMediaStreamSource(stream);
+      if(kind==='boost'){
+        const gain=ctx.createGain(),limit=ctx.createDynamicsCompressor();
+        gain.gain.value=2.5;limit.threshold.value=-9;limit.ratio.value=8;
+        const dest=ctx.createMediaStreamDestination();
+        job.output=dest.stream;
+        source.connect(gain).connect(limit).connect(dest);
+        job.ready=true;
+        micNote('Quiet speech boost requested for this session. Some browsers use their standard input. Stop listening to turn it off.');
+        schedule(45);return;
+      }
+      const analyser=ctx.createAnalyser();analyser.fftSize=2048;source.connect(analyser);
+      const samples=new Float32Array(analyser.fftSize);
+      meter.hidden=false;meter.value=0;
+      setStatus('Checking microphone. Commands paused.');
+      micNote('Speak normally for four seconds. This check stays on this device.');
+      const levels=[];
+      job.timer=setInterval(()=>{
+        if(job!==audioInput)return;
+        analyser.getFloatTimeDomainData(samples);
+        let sum=0;for(const sample of samples)sum+=sample*sample;
+        const db=10*Math.log10(Math.max(sum/samples.length,1e-10));
+        levels.push(db);meter.value=Math.min(60,Math.max(0,db+60));
+      },50);
+      job.timeout=setTimeout(()=>{
+        if(job!==audioInput)return;
+        const db=levels.sort((a,b)=>b-a)[4]??-100;
+        releaseInput(db < -65?'Almost no sound. Check the selected input and mute switch.':
+          db < -38?'Low input level. Try Boost quiet speech or raise your microphone input volume.':
+          'Sound detected. Try saying “Open Insight” at the same volume.');
+      },4000);
+    }catch(error){
+      if(audioInput===job)releaseInput(error.name==='NotAllowedError'?'Microphone access denied. Check site permissions.':'Microphone could not start. Check the selected input and close other audio tools.');
+    }
+  }
+  window.addEventListener('unvox-media',({detail})=>{
+    if(typeof detail==='string'&&detail!=='sense'&&!detail.startsWith('release-'))releaseInput('Microphone controls paused for another tool.',false);
+  });
+  window.addEventListener('pagehide',()=>releaseInput('',false));
+
   function startRecognition() {
-    if (!active || recognition || document.hidden ||
+    if(audioInput&&!audioInput.ready)return;
+    if (mediaOwner || !active || recognition || document.hidden ||
         (!speaking && processing) ||
-        (speaking && interruptBlocked)) return;
+        (speaking && (interruptBlocked||navSpeaking))) return;
 
     if (!Recognition) {
       active = false;
       setStatus('Speech recognition is unavailable in this browser.');
+      voiceDiagnostic('Speech API not supported. Try Chrome or Edge with microphone permission.');
       void talk('Speech recognition is unavailable. Please use a supported browser.');
       return;
     }
@@ -394,18 +588,20 @@
 
     current.continuous = false;
     current.interimResults = interruptOnly;
-    current.maxAlternatives = 1;
+    current.maxAlternatives = !interruptOnly && ordinaryCommand() ? 4 : 1;
 
     let handled = false;
 
     current.onstart = () => {
-      if (recognition !== current) return;
+      if (recognition !== current || mediaOwner) return;
       if (interruptOnly) {
         return;
       }
 
       listening = true;
+      practiceReady();
       setStatus('Listening...');
+      voiceDiagnostic('Listening: '+current.lang+' / '+phase+'. Speak now.');
       updateUI();
 
       if (initialPrompt) {
@@ -415,6 +611,8 @@
       }
     };
 
+    current.onaudiostart = () => { if (recognition === current && !interruptOnly) voiceDiagnostic('Microphone receiving audio: '+current.lang); };
+    current.onspeechstart = () => { if (recognition === current && !interruptOnly) voiceDiagnostic('Speech detected: '+current.lang); };
     current.onresult = event => {
       if (interruptOnly) {
         if (!active || !speaking ||
@@ -442,23 +640,29 @@
         return;
       }
 
-      if (handled || !active || speaking ||
+      if (handled || !active || speaking || mediaOwner || document.hidden ||
           processing || recognition !== current) return;
 
       for (let i = event.resultIndex;
            i < event.results.length; i++) {
         if (!event.results[i].isFinal) continue;
 
-        const text =
-          event.results[i][0].transcript.trim();
+        const text=heardRoute(event.results[i]);
+        if(ordinaryCommand()&&echoOfPrompt(text))continue;
 
         if (!text) continue;
 
         handled = true;
         failures = 0;
+        voiceDiagnostic('Speech recognized: '+current.lang+' / '+phase);
 
+        if(practice){
+          if(!ordinaryCommand()){finishPractice();}
+          else void execute(()=>scoreTrial(text));
+          break;
+        }
         if (transcript) {
-          transcript.textContent = 'You: ' + text;
+          transcript.textContent = 'Heard: ' + event.results[i][0].transcript.trim();
         }
 
         void execute(() => handle(text));
@@ -476,8 +680,9 @@
         return;
       }
 
-      if (event.error === 'aborted' ||
-          event.error === 'no-speech') return;
+      if (event.error === 'aborted') return;
+      if (event.error === 'no-speech') { voiceDiagnostic('No speech detected. Try Check microphone in the SENSE panel.'); return; }
+      voiceDiagnostic('Speech recognition error: '+event.error+'. Language: '+current.lang);
 
       const fatal = [
         'not-allowed',
@@ -489,6 +694,8 @@
       failures++;
 
       if (fatal || failures >= 3) {
+        finishPractice('Practice stopped because recognition failed.');
+        releaseInput('Microphone controls off.',false);
         active = false;
         initialPrompt = '';
         updateUI();
@@ -511,13 +718,21 @@
       if (active && speaking) {
         schedule(300);
       } else if (active && !processing) {
-        setStatus('Preparing to listen again...');
-        schedule(failures ? 1500 : 500);
+        if(audioInput&&!audioInput.ready)return;
+        setStatus(mediaOwner?'SENSE paused while another tool uses audio.':'Preparing to listen again...');
+        schedule(failures ? 1500 : ordinaryCommand() ? 100 : 500);
       }
     };
 
     try {
-      current.start();
+      const boosted=audioInput?.output?.getAudioTracks()[0];
+      if(boosted){
+        try{current.start(boosted);}
+        catch{
+          recognition=null;
+          releaseInput('Boost unavailable. Returning to standard listening.');
+        }
+      }else current.start();
     } catch {
       recognition = null;
 
@@ -529,6 +744,8 @@
       failures++;
 
       if (failures >= 3) {
+        finishPractice('Practice stopped because recognition failed.');
+        releaseInput('Microphone controls off.',false);
         active = false;
         void talk('Unable to start speech recognition.');
         updateUI();
@@ -552,11 +769,13 @@
       await talk('That action could not be completed.');
     } finally {
       processing = false;
-      schedule();
+      schedule(ordinaryCommand()?45:350);
     }
   }
 
   function startSession(mode = 'command') {
+    window.dispatchEvent(new CustomEvent('unvox-media',{detail:'sense'}));
+    mediaOwner='';
     if (active) {
       if (mode === 'dictation') {
         void execute(beginDictation);
@@ -571,7 +790,7 @@
 
     initialPrompt = mode === 'dictation'
       ? 'Speak your message after I finish talking.'
-      : 'SENSE is active. Say open Voice, Adapt, Insight, Memory, or list buttons.';
+      : '';
 
     updateUI();
     startRecognition();
@@ -592,22 +811,27 @@
   }
 
   async function navigate(page) {
+    // The Voice page can already be visible underneath a workspace.
+    if((page==='voice'||page==='insight') && $('#uv2-workspace'))window.UNVOXPhase2?.close?.();
     if (getPage() !== page) {
       const target = [...document.querySelectorAll('[data-go]')]
         .find(el => el.dataset.go === page);
 
-      if (!target) {
+      if(target)target.click();
+      else if(page==='voice'||page==='insight')location.hash='#'+page;
+      else {
         await talk('I could not find the ' + page + ' page.');
         return false;
       }
-
-      target.click();
-
-      // Allow original UNVOX rendering to complete.
-      await new Promise(resolve => setTimeout(resolve, 150));
+      // The hash router can render after the first animation frame.
+      const turn=session;
+      for(let i=0;i<24&&getPage()!==page;i++){
+        await new Promise(resolve=>setTimeout(resolve,50));
+        if(session!==turn||document.hidden)return false;
+      }
     }
 
-    if (getPage() !== page) {
+    if (getPage() !== page || ((page==='voice'||page==='insight') && $('#uv2-workspace'))) {
       await talk('The page did not open as expected.');
       return false;
     }
@@ -820,7 +1044,504 @@
     await talk('Where should the helper meet you? Say the building and floor.');
   }
 
-  async function handle(raw) {
+
+  // UNVOX LIFELINE VOICE V2
+  function emergencyVoiceCommand(raw) {
+    const text = String(raw || '').normalize('NFKC').toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const prefix = /^(?:(?:hey|ok|okay|হেই|ওকে|हे|ओके)\s+)?(?:sense|sence|sens|সেন্স|সেনস|সেন্স্|सेंस|सेन्स)\s+/u;
+    const explicit = prefix.test(text);
+    const clean = text.replace(prefix, '').replace(/^please\s+/u, '').replace(/\s+please$/u, '');
+    const groups = {
+      open: ['emergency help','open emergency','open emergency help','open sos','emergency options','show sos','sos','s o s','open s o s','i need emergency help','জরুরি সাহায্য চাই','জরুরী সাহায্য চাই','জরুরি সাহায্য','জরুরি সাহায্য লাগবে','এস ও এস খোলো','এসওএস খোলো','এস ও এস খুলুন','ইমার্জেন্সি হেল্প','ইমারজেন্সি হেল্প','आपातकालीन मदद','आपातकालीन सहायता','एस ओ एस खोलो','एसओएस खोलो','इमरजेंसी हेल्प','इमरजेंसी मदद','emergency madad','joruri sahajjo chai'],
+      start: ['activate alarm','activate the alarm','play alarm','play the alarm','start alarm','start the alarm','sound alarm','sound the alarm','turn on alarm','turn on the alarm','alarm on','play local alarm','অ্যালার্ম বাজাও','অ্যালার্ম বাজান','অ্যালার্ম চালু করো','অ্যালার্ম চালু করুন','এলার্ম বাজাও','এলার্ম বাজান','এলার্ম চালু করো','এলার্ম চালু করুন','অ্যালার্ম অন করো','অ্যালার্ম অন','অ্যাক্টিভেট অ্যালার্ম','আলার্ম বাজাও','अलार्म बजाओ','अलार्म बजाएं','अलार्म बजाइए','अलार्म चालू करो','अलार्म चालू करें','अलार्म ऑन करो','alarm bajao','alarm chalu karo','alarm bajao please'],
+      stop: ['stop alarm','stop the alarm','turn off alarm','turn off the alarm','silence alarm','silence the alarm','alarm off','অ্যালার্ম বন্ধ করো','অ্যালার্ম বন্ধ করুন','এলার্ম বন্ধ করো','এলার্ম বন্ধ করুন','আলার্ম বন্ধ করো','अलार्म बंद करो','अलार्म बंद करें','अलार्म रोक दो','alarm band karo','alarm bondho koro']
+    };
+    const kind = Object.keys(groups).find(key => groups[key].some(x => x.normalize('NFKC') === clean));
+    return {kind:kind || '', explicit};
+  }
+  function voiceDiagnostic(text) {
+    const el = $('#uv-hf-mic-diagnostic');
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+  function localAlarmRunning() {
+    const start = $('#ll-alarm'), stop = $('#ll-stop');
+    return !!(start && stop && start.disabled && !stop.disabled);
+  }
+  async function handleEmergencyVoice(raw) {
+    const {kind, explicit} = emergencyVoiceCommand(raw);
+    // While sounding, accept only a stop command; do not mistake noise for other actions.
+    if (localAlarmRunning() && kind !== 'stop') return true;
+    if (!kind || (phase !== 'command' && !explicit && kind !== 'stop')) return false;
+    const lifeline = window.UNVOXLifelineAccess;
+    const loc = language();
+    const sayEmergency = (en,bn,hi) => talk(loc==='bn-IN'?bn:loc==='hi-IN'?hi:en,loc);
+    if (!lifeline) {
+      voiceDiagnostic('Emergency module not loaded. Reload UNVOX or use Alt+Shift+E.');
+      await sayEmergency('Emergency controls are unavailable. Use the emergency shortcut or reload the page.','জরুরি সাহায্যের ব্যবস্থা খুলছে না। শর্টকাট ব্যবহার করুন বা পেজ আবার খুলুন।','आपातकालीन विकल्प उपलब्ध नहीं हैं। शॉर्टकट दबाएँ या पेज फिर से खोलें।');
+      return true;
+    }
+    if (kind === 'stop') {
+      lifeline.stop();
+      voiceDiagnostic('Stop alarm command recognized.');
+      return true;
+    }
+    phase = 'command'; pendingAction = null;
+    if (typeof clearMemoryDraft === 'function') clearMemoryDraft();
+    lifeline.open(true);
+    if (kind === 'open') {
+      voiceDiagnostic('Emergency help recognized. No alert sent.');
+      // Keep the alarm focused; no long spoken prompt that blocks the next command.
+      setStatus(loc==='bn-IN'?'জরুরি সাহায্যের ব্যবস্থা খুলেছি। অ্যালার্ম বাজাতে বলুন অ্যালার্ম বাজাও।':loc==='hi-IN'?'आपातकालीन विकल्प खुले हैं। अलार्म बजाने के लिए कहें अलार्म बजाओ।':'Emergency controls open. Say activate alarm, or press Enter. No alert sent.');
+      return true;
+    }
+    voiceDiagnostic('Alarm command recognized. Starting local sound only.');
+    const started = await lifeline.alarm();
+    if (started) {
+      // The existing 20-second limit and keyboard Stop remain in place.
+      setStatus('Local alarm active. Say stop alarm or use the Stop alarm button. No remote alert sent.');
+      return true;
+    }
+    voiceDiagnostic('Command recognized, but audio did not start. Press Enter on Play local alarm.');
+    await sayEmergency('Alarm could not start. Press Enter on the focused alarm button.','অ্যালার্ম বাজেনি। অ্যালার্ম বোতামে এন্টার চাপুন।','अलार्म नहीं बजा। अलार्म बटन पर एंटर दबाएँ।');
+    return true;
+  }
+
+  // UNVOX CONVERSATIONAL SENSE V1
+  let conversationChoice = false;
+  let readingChunks = [];
+  let lastResponse = '';
+  let lastResponseLang = 'en-IN';
+  const conversationalPages = {
+    voice: ['voice','communication','communicate','ভয়েস','যোগাযোগ','কথা বলার','वॉइस','बात करने','voice page'],
+    adapt: ['adapt','settings','preferences','personalize','personalise','accessibility settings','অ্যাডাপ্ট','সেটিংস','পছন্দ','अडैप्ट','सेटिंग्स','पसंद'],
+    insight: ['insight','insights','reports','community reports','ইনসাইট','রিপোর্ট','इनसाइट','रिपोर्ट'],
+    memory: ['memory','memories','saved preferences','মেমোরি','স্মৃতি','मेमोरी','यादें'],
+    relay: ['relay','nearby assistance','nearby help','helpers','রিলে','কাছাকাছি সাহায্য','रिले','आसपास मदद'],
+    home: ['home','landing','homepage','হোম','প্রথম পেজ','होम','मुख्य पेज']
+  };
+  const convNorm = raw => norm(String(raw || '').normalize('NFKC')).replace(/^(?:(?:hey|okay|ok)\s+)?(?:sense|sence|সেন্স|सेंस)\s+/u,'').trim();
+  const containsPhrase = (s, phrase) => (' '+s+' ').includes(' '+norm(phrase)+' ');
+  function conversationIntent(raw, choosing=false) {
+    const s=convNorm(raw);
+    const has=(...terms)=>terms.some(t=>containsPhrase(s,t));
+    // Negated and quoted/reported instructions never become new actions.
+    if (has('do not','don t','dont','not','never','i said','you said','example','বলেছিলাম','করো না','করবেন না','मत','नहीं करना')) return {kind:'none'};
+    if (has('cancel','never mind','বাতিল','रद्द')) return {kind:'cancel'};
+    const nav=has('open','go','navigate','take me','show','switch','visit','enter','section','খোলো','খুলুন','খুলে','যাও','দেখাও','খুলতে','खोलो','खोलें','खोलिए','जाओ','दिखाओ','खोलना','kholo','kholun');
+    const question=has('what is','what does','how does','how do','tell me about','explain','what are','মানে কী','কীভাবে','क्या है','कैसे');
+    const alarm=has('alarm','siren','অ্যালার্ম','এলার্ম','আলার্ম','सायरन','अलार्म');
+    const stop=has('stop','silence','turn off','switch off','বন্ধ','থামাও','बंद','रोको','band','bondho');
+    const start=has('activate','start','play','sound','turn on','switch on','চালু','বাজাও','বাজান','बजाओ','बजाएं','बजाइए','चालू','bajao','chalu');
+    if (!question && alarm && stop && !start) return {kind:'legacy',cmd:'stop alarm'};
+    if (!question && alarm && start && !stop) return {kind:'legacy',cmd:'activate alarm'};
+    if (!question && (has('emergency','sos','s o s','urgent help','জরুরি','জরুরী','এসওএস','आपातकालीन','इमरजेंसी','एसओएस')) && !alarm) return {kind:'legacy',cmd:'emergency help'};
+    if (has('continue reading','read more','next part','আরও পড়ুন','আরও পড়ো','आगे पढ़ो')) return {kind:'more'};
+    if (has('repeat','say that again','again please','আবার বলুন','আবার বলো','फिर से बताओ')) return {kind:'repeat'};
+    if (has('read','read aloud','describe','tell me what is on','tell me what is on the','পড়ো','পড়ুন','শোনাও','पढ़ो','पढ़ें','सुनाओ') && has('page','screen','this','here','contents','everything','পেজ','পাতা','এটা','এখানে','पेज','स्क्रीन','यह','यहाँ')) return {kind:'read'};
+    if (has('what can i do','what can you do','what options','available controls','list buttons','show controls','which buttons','কী করতে পারি','বোতামগুলো','क्या कर सकता','क्या कर सकती','बटन बताओ')) return {kind:'controls'};
+    if (has('request help with memory','use my preferences','use my memory','remember my needs','মেমোরি দিয়ে সাহায্য','मेमोरी से मदद')) return {kind:'legacy',cmd:'request help with memory'};
+    const matches=Object.entries(conversationalPages).filter(([p,words])=>words.some(w=>containsPhrase(s,w))).map(x=>x[0]);
+    if (!question && (nav || choosing || Object.values(conversationalPages).flat().some(w=>s===norm(w)))) {
+      if (matches.length===1) return {kind:'navigate',page:matches[0]};
+      if (nav) return {kind:'choose'};
+    }
+    if (question && matches.length===1) return {kind:'about',page:matches[0]};
+    if (has('relay status','request status','check assistance','help status','রিলে স্ট্যাটাস','मदद की स्थिति')) return {kind:'legacy',cmd:'relay status'};
+    if (!question && has('dictate','dictation','start microphone','speak a message','type with my voice','কথা বলতে চাই','बोलना है')) return {kind:'legacy',cmd:'speak'};
+    if (!question && has('need help','want help','request assistance','request help','need assistance','help me','সাহায্য চাই','সাহায্য লাগবে','मदद चाहिए','मदद करो')) return {kind:'legacy',cmd:'request help'};
+    return {kind:'none'};
+  }
+  function convSay(en,bn,hi){const l=language();return talk(l==='bn-IN'?bn:l==='hi-IN'?hi:en,l);}
+  function recordSenseResponse(text,lang){lastResponse=String(text);lastResponseLang=lang||language();const out=$('#uv-hf-conversation-response');if(out){const item=document.createElement('div');item.textContent=lastResponse;out.appendChild(item);while(out.children.length>3)out.firstElementChild.remove();}}
+  async function askSection(){
+    conversationChoice=true;
+    if(panel&&panel.hidden){panel.hidden=false;trigger?.setAttribute('aria-expanded','true');}
+    if(hintGiven){
+      setStatus('Listening for a workspace name.');
+      return;
+    }
+    hintGiven=true;
+    await navigationSpeech('Which workspace?');
+  }
+  function collectPageText(){
+    const root=$('main') || $('#app');if(!root)return '';
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const parts=[];let n;
+    while((n=walker.nextNode())){const el=n.parentElement;const t=n.textContent.trim();if(!t||!el||el.closest('script,style,svg,header,nav,footer,button,input,textarea,select,[hidden],[aria-hidden="true"],#uv-companion,[role="dialog"]'))continue;
+      if(!el.getClientRects().length || getComputedStyle(el).visibility==='hidden')continue;
+      if(/(?:https?:\/\/|bearer\s|session.token)/i.test(t))continue;
+      parts.push(t);if(parts.join(' ').length>4500)break;
+    }return parts.join('. ').slice(0,4500);
+  }
+  async function readNext(){if(!readingChunks.length){await convSay('That is the end of the readable page content.','পেজে পড়ার মতো আর কিছু নেই।','पेज में पढ़ने के लिए और कुछ नहीं है।');return;}const text=readingChunks.shift();await talk(text,/\p{Script=Bengali}/u.test(text)?'bn-IN':/\p{Script=Devanagari}/u.test(text)?'hi-IN':'en-IN');if(readingChunks.length&&!interrupted)await convSay('Say continue reading for the next part.','পরের অংশ শুনতে বলুন আরও পড়ুন।','अगला भाग सुनने के लिए कहें आगे पढ़ो।');}
+  async function conversationalHandle(raw){
+    // Leave free-form dictation, meeting point and send confirmations untouched.
+    if(phase!=='command')return false;
+    const i=conversationIntent(raw,conversationChoice);
+    if(typeof localAlarmRunning==='function' && localAlarmRunning() && !(i.kind==='legacy' && i.cmd==='stop alarm'))return false;
+    if(i.kind==='cancel'&&conversationChoice){conversationChoice=false;hintGiven=false;await convSay('Okay, cancelled.','ঠিক আছে, বাতিল করলাম।','ठीक है, रद्द कर दिया।');return true;}
+    if(i.kind==='choose'){
+      if(/(?:^| )(?:not|dont|never|example|i said|you said|do not)(?: |$)/.test(convNorm(raw)))return true;
+      await askSection();return true;
+    }
+    if(i.kind==='navigate'){
+      conversationChoice=false;hintGiven=false;readingChunks=[];
+      const page=i.page==='home'?'landing':i.page;
+      if(await navigate(page)){
+        if(trigger)trigger.setAttribute('aria-expanded','false');
+        await navigationSpeech((page==='landing'?'Home':page[0].toUpperCase()+page.slice(1))+' opened.');
+      }
+      return true;
+    }
+    if(i.kind==='about'){conversationChoice=false;await talk(descriptions[i.page==='home'?'landing':i.page]||'This is a UNVOX section.');return true;}
+    if(i.kind==='read'){conversationChoice=false;const text=collectPageText();readingChunks=text.match(/.{1,650}(?:\s|$)|.{1,650}/gs)||[];if(!readingChunks.length){await listButtons();return true;}await readNext();return true;}
+    if(i.kind==='more'){await readNext();return true;}
+    if(i.kind==='repeat'){if(lastResponse)await talk(lastResponse,lastResponseLang);return true;}
+    if(i.kind==='controls'){conversationChoice=false;await listButtons();return true;}
+    if(i.kind==='legacy'){conversationChoice=false;await legacyHandle(i.cmd==='request help' && convNorm(raw).split(' ').length>5 ? 'request help '+raw : i.cmd);return true;}
+    return false;
+  }
+
+  // UNVOX SENSE SOS CONTEXT V1
+  let sosNext='', sosApproval='';
+  const sosVisible=()=>!!$('#unvox-sos-overlay')&&!$('#unvox-sos-overlay').hidden;
+  function sosIntent(raw){
+    const s=convNorm(raw), has=(...terms)=>terms.some(t=>containsPhrase(s,t));
+    if(has('do not','don t','dont','never','not','example','করো না','করবেন না','मत','नहीं करना'))return 'none';
+    if(has('what is','how does','how do','tell me about','what are','কীভাবে','कैसे'))return 'options';
+    if(has('cancel','never mind','বাতিল','रद्द'))return 'cancel';
+    if(has('close sos','close emergency','exit sos','এসওএস বন্ধ','एसओएस बंद'))return 'close';
+    if(has('location','gps','where i am','my position','লোকেশন','অবস্থান','ঠিকানা','लोकेशन','स्थान','जगह')&&has('add','include','attach','get','find','share','send','দাও','যোগ','নাও','পাঠাও','জুড়ে','जोड़ो','बताओ','भेजो','लगाओ'))return 'location';
+    if(has('location','gps','লোকেশন','लोकेशन')&&has('remove','clear','মুছে','हटाओ'))return 'remove-location';
+    if(has('stop','silence','turn off','বন্ধ','बंद')&&has('alarm','siren','অ্যালার্ম','अलार्म'))return 'stop-alarm';
+    if(has('play','activate','start','sound','বাজাও','চালু','बजाओ','चालू')&&has('alarm','siren','অ্যালার্ম','अलार्म'))return 'alarm';
+    if(has('local sos','local network','nearby helpers','broadcast','local alert','কাছাকাছি সাহায্য','लोकल एसओएस','आसपास मदद'))return 'local';
+    if(has('call','dial','phone emergency','ফোন করো','কল করো','कॉल','फोन करो')&&has('112','emergency','জরুরি','आपातकालीन'))return 'call';
+    if(has('copy','কপি','कॉपी')&&has('message','alert','text','মেসেজ','বার্তা','मैसेज','संदेश'))return 'copy';
+    if(has('show','display','বড়','দেখাও','दिखाओ')&&has('message','text','alert','মেসেজ','বার্তা','मैसेज','संदेश'))return 'show';
+    if(has('share','শেয়ার','शेयर')&&has('message','alert','মেসেজ','मैसेज','संदेश'))return 'share';
+    if(has('sms','text message','send message','send a message','send an emergency message','send emergency message','send my emergency message','text my','এসএমএস','এস এম এস','एसएमएस','मैसेज भेजो'))return 'sms';
+    if(has('phone number','contact number','recipient','mobile number','ফোন নম্বর','নম্বর','फोन नंबर','मोबाइल नंबर'))return 'number';
+    if(has('message','alert','মেসেজ','বার্তা','मैसेज','संदेश')&&has('change','edit','write','set','dictate','replace','বদলাও','লিখো','बदलो','लिखो'))return 'message';
+    if(has('read','options','what can','help','controls','পড়ো','পড়ুন','বিকল্প','पढ़ो','विकल्प'))return 'options';
+    return 'none';
+  }
+  function sosField(id,value){const el=$(id);if(!el)return false;el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));return true;}
+  function sosReply(en,bn,hi){return convSay(en,bn,hi);}
+  async function sosLocation(){
+    const button=$('#unvox-sos-location'), status=$('#unvox-sos-status');
+    if(!button||!status||!navigator.geolocation){await sosReply('Location is unavailable on this device.','এই ডিভাইসে লোকেশন পাওয়া যাচ্ছে না।','इस डिवाइस पर लोकेशन उपलब्ध नहीं है।');return;}
+    // Use the existing permission-aware location handler, not a new location service.
+    if(/\nMy location: https?:\/\//.test($('#unvox-sos-message')?.value||'')){await sosReply('A location is already attached. Say remove location first if you want a fresh one.','লোকেশন আগেই যোগ করা হয়েছে। নতুন করে যোগ করার আগে পুরনোটা সরান।','लोकेशन पहले से जुड़ी है। नई लोकेशन के लिए पहले पुरानी हटाएँ।');return;}
+    const result=await new Promise(resolve=>{
+      let observer,timer,done=false;const finish=v=>{if(done)return;done=true;observer.disconnect();clearTimeout(timer);resolve(v);};
+      observer=new MutationObserver(()=>{const t=status.textContent||'';if(/Location added/i.test(t))finish('ok');else if(/not available|denied/i.test(t))finish('failed');});
+      observer.observe(status,{childList:true,characterData:true,subtree:true});timer=setTimeout(()=>finish('timeout'),18000);button.click();
+    });
+    if(result==='ok'){const txt=$('#unvox-sos-message')?.value||'';sosField('#ll-text',txt.slice(0,300));await sosReply('Location added to your SOS draft. Nothing has been sent.','লোকেশন মেসেজে যোগ করেছি। এখনও পাঠানো হয়নি।','लोकेशन आपके संदेश में जुड़ गई है। अभी कुछ भेजा नहीं गया।');}
+    else await sosReply('Location was not confirmed. Check the browser location permission or enter a landmark in your message.','লোকেশন পাওয়া নিশ্চিত হয়নি। ব্রাউজারের অনুমতি দেখুন অথবা কাছের কোনও জায়গার নাম বলুন।','लोकेशन की पुष्टि नहीं हुई। ब्राउज़र की अनुमति जाँचें या संदेश में पास की जगह बताएं।');
+  }
+
+  // UNVOX PHASE 1 SMS V1
+  let uvpDraft=null;
+  window.addEventListener('unvox-media',({detail})=>{
+    if(detail==='release-emergency'){uvpDraft=null;sosApproval='';sosNext='';}
+  });
+  function uvpSnapshot(){return {phone:($('#unvox-sos-phone')?.value||'').trim(),message:($('#unvox-sos-message')?.value||'').trim()};}
+  function uvpStatus(text){const el=$('#uv-sms-status');if(el)el.textContent=text;}
+  async function uvpSend(){
+    const approved=uvpDraft;uvpDraft=null;const current=uvpSnapshot();
+    if(!approved||approved.phone!==current.phone||approved.message!==current.message){await talk('The emergency draft changed. Ask to send it again. Nothing was sent.');return;}
+    const token=sessionStorage.getItem('sentra_token');if(!token){await talk('Sign in first. No automatic SMS sent.');return;}
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
+    const receiptStatus=(s)=>s==='delivered'?'Carrier reports delivery. The contact has not acknowledged it.':s==='sent'?'SMS handed to the carrier. Delivery is not confirmed.':['failed','undelivered','canceled'].includes(s)?'SMS was not delivered. Use an alternate emergency channel.':'SMS provider status: '+s+'. Delivery is not confirmed.';
+    uvpStatus('Submitting confirmed emergency SMS to the provider…');
+    try{
+      const r=await fetch('/api/unvox/sos/sms',{method:'POST',headers,body:JSON.stringify(approved),signal:AbortSignal.timeout(18000)});const d=await r.json();
+      if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'Provider could not confirm request.');
+      const receipt=receiptStatus(d.status);uvpStatus(receipt);await talk(receipt);
+      void (async()=>{try{let status=d.status;
+      for(let i=0;i<8&&!['delivered','failed','undelivered','canceled'].includes(status);i++){
+        await new Promise(resolve=>setTimeout(resolve,5000));
+        if(!sosVisible()||sessionStorage.getItem('sentra_token')!==token)break;
+        const q=await fetch('/api/unvox/sos/sms/'+encodeURIComponent(d.sid),{headers,signal:AbortSignal.timeout(18000)});if(!q.ok)break;
+        const v=await q.json();if(v.status!==status){status=v.status;uvpStatus(receiptStatus(status));}
+      }
+      }catch(_){/* Last confirmed receipt remains visible. */}})();
+    }catch(e){const msg=e?.message||'SMS result unknown.';uvpStatus(msg+' Use an alternate emergency channel if needed.');await talk(msg);}
+  }
+
+  async function sosHandle(raw){
+    if(!sosVisible()){sosNext='';sosApproval='';return false;}
+    if(phase!=='command')return false;
+    const s=convNorm(raw), cmd=sosIntent(raw);
+    if(localAlarmRunning()&&cmd!=='stop-alarm')return false;
+    if(cmd==='cancel'){sosNext='';sosApproval='';await sosReply('Cancelled. Nothing sent.','বাতিল করলাম। কিছু পাঠানো হয়নি।','रद्द किया। कुछ नहीं भेजा गया।');return true;}
+    if(cmd==='stop-alarm'){window.UNVOXLifelineAccess?.stop();return true;}
+    if(sosApproval){
+      const yes=['yes','confirm','go ahead','open it','yes please','হ্যাঁ','ঠিক আছে','हाँ','ठीक है'].map(norm).includes(s);
+      if(!yes){sosApproval='';await sosReply('Action not confirmed. Nothing sent. Please tell me what you need.','নিশ্চিত করেননি। কিছু পাঠানো হয়নি। কী করতে চান বলুন।','पुष्टि नहीं हुई। कुछ नहीं भेजा गया। बताएं क्या करना है।');return true;}
+      const action=sosApproval;sosApproval='';
+      if(action==='auto-sms'){await uvpSend();return true;}
+      const el=$(action==='sms'?'#unvox-sos-sms':action==='call'?'#unvox-sos-panel a[href="tel:112"]':'#unvox-sos-share');
+      if(!el){await talk('That control is unavailable.');return true;}
+      el.focus();el.click();
+      // Never claim the OS accepted a call or sent a message.
+      await sosReply(action==='call'?'Emergency call requested. Complete it in your phone app. Connection is not confirmed.':'Opening your device sharing or messaging app. Review and complete the action there. Delivery is not confirmed.','ফোনের অ্যাপে কাজটি সম্পূর্ণ করুন। সংযোগ বা মেসেজ পৌঁছানো নিশ্চিত নয়।','फोन ऐप में कार्रवाई पूरी करें। कनेक्शन या संदेश पहुंचने की पुष्टि नहीं हुई है।');return true;
+    }
+    if(sosNext==='message'){sosNext='';sosField('#unvox-sos-message',raw.slice(0,1000));sosField('#ll-text',raw.slice(0,300));await sosReply('Message updated. Nothing has been sent.','মেসেজ বদলেছি। এখনও পাঠানো হয়নি।','संदेश बदल दिया। अभी भेजा नहीं गया।');return true;}
+    if(sosNext==='number'){
+      const digits=raw.normalize('NFKC').replace(/[০-৯]/g,c=>String(c.charCodeAt(0)-2534)).replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406)).replace(/[\s()-]/g,'');
+      if(!/^\+?\d{7,15}$/.test(digits)){await talk('Please say or type the phone number in digits, or say cancel.');return true;}
+      sosNext='';sosField('#unvox-sos-phone',digits);sosField('#ll-phone',digits);await talk('Contact number entered. Say open SMS if you want to review the message in your messaging app.');return true;
+    }
+    if(cmd==='alarm'){return await handleEmergencyVoice('activate alarm');}
+    if(cmd==='close'){$('#unvox-sos-close')?.click();return true;}
+    if(cmd==='location'){await sosLocation();return true;}
+    if(cmd==='remove-location'){const text=$('#unvox-sos-message')?.value||'';const clean=text.replace(/\nMy location: https?:\/\/[^\n]+/g,'');sosField('#unvox-sos-message',clean);sosField('#ll-text',clean.slice(0,300));await talk('Location removed from the draft.');return true;}
+    if(cmd==='message'){sosNext='message';await sosReply('What would you like your emergency message to say?','জরুরি মেসেজে কী বলতে চান?','आप आपातकालीन संदेश में क्या कहना चाहते हैं?');return true;}
+    if(cmd==='number'){sosNext='number';await talk('Tell me the trusted contact phone number in digits.');return true;}
+    if(cmd==='sms'&&!/^\+?\d{7,15}$/.test($('#unvox-sos-phone')?.value.trim()||'')){sosNext='number';await talk('Who should receive the SMS? Please say or type their phone number in digits.');return true;}
+    if(cmd==='sms'&&!/\b(open|draft|review)\b/i.test(raw)){
+      const draft=uvpSnapshot();if(!draft.message){await talk('Please set the emergency message first. Nothing sent.');return true;}
+      if(!/^\+[1-9][0-9]{7,14}$/.test(draft.phone)){await talk('Enter the trusted contact with international country code, for example plus 91. Nothing sent.');return true;}
+      uvpDraft=draft;sosApproval='auto-sms';await sosReply('Send this emergency SMS to '+draft.phone+'? Your message is: '+draft.message+'. Say confirm or cancel. This shares the message with your SMS provider.','এই জরুরি বার্তাটি '+draft.phone+' নম্বরে পাঠাব? বার্তা: '+draft.message+'। নিশ্চিত করুন বা বাতিল করুন।','यह आपातकालीन संदेश '+draft.phone+' पर भेजें? संदेश: '+draft.message+'। पुष्टि करें या रद्द करें।');return true;
+    }
+    if(['sms','call','share'].includes(cmd)){sosApproval=cmd;await sosReply(cmd==='call'?'Open the emergency dialer for 112? Say confirm or cancel.':'Open your device app with this draft? Say confirm or cancel. You will still need to send it yourself.','ফোনের অ্যাপ খুলব? নিশ্চিত করুন বা বাতিল করুন।','फोन ऐप खोलूँ? पुष्टि करें या रद्द करें।');return true;}
+    if(cmd==='copy'||cmd==='show'){if(cmd==='show')sosField('#ll-text',($('#unvox-sos-message')?.value||'').slice(0,300));const b=$(cmd==='copy'?'#unvox-sos-copy':'#ll-show');if(b){b.click();b.focus();await talk(cmd==='copy'?'Copy requested. Check the status or use the selected text if copying is blocked.':'Emergency text displayed.');}else await talk('That control is unavailable.');return true;}
+    if(cmd==='local'){const b=$('#ll-lan-open');if(!b){await talk('Local network controls are unavailable.');return true;}if($('#ll-lan-frame')?.hidden!==false)b.click();b.focus();await talk('Local SOS controls opened. The local network host must be running. Use Tab to enter the helper panel, review and confirm the broadcast. No alert has been sent.');return true;}
+    if(cmd==='options'){await sosReply('You can add your location, change the emergency message, enter a contact number, open SMS, call 112, show text, play or stop the alarm, or open local SOS. What would you like?','লোকেশন যোগ করতে, মেসেজ বদলাতে, ফোন নম্বর দিতে, এসএমএস খুলতে, ১১২ নম্বরে ফোন করতে, অ্যালার্ম বাজাতে বা লোকাল এসওএস খুলতে পারেন। কী করতে চান?','लोकेशन जोड़ सकते हैं, संदेश बदल सकते हैं, नंबर बता सकते हैं, एसएमएस खोल सकते हैं, 112 पर कॉल कर सकते हैं, अलार्म बजा सकते हैं या लोकल एसओएस खोल सकते हैं। क्या करना चाहते हैं?');return true;}
+    // Never allow the generic named-button handler to dispatch an emergency action.
+    if(/^(?:stop listening|stop assistant|exit assistant|stop sense)$/.test(s))return false;
+    await sosReply('I am in emergency options. Do you want to add your location, prepare a message, or use the alarm?','জরুরি সাহায্যের ব্যবস্থা খোলা আছে। লোকেশন যোগ করবেন, মেসেজ তৈরি করবেন, নাকি অ্যালার্ম বাজাবেন?','आपातकालीन विकल्प खुले हैं। लोकेशन जोड़ें, संदेश तैयार करें या अलार्म बजाएँ?');return true;
+  }
+  function mountSOSCommands(){
+    const host=$('#unvox-sos-panel');if(!host||$('#uv-sos-sense-form'))return;
+    const form=document.createElement('form');form.id='uv-sos-sense-form';form.style.cssText='margin:12px 0;padding:12px;border:1px solid #82a9a4;border-radius:12px;display:grid;gap:8px';
+    form.innerHTML='<label for="uv-sos-sense-input">Ask SENSE — emergency commands</label><input id="uv-sos-sense-input" maxlength="600" autocomplete="off" placeholder="Add my location, change message…" style="width:100%;min-height:44px"><button type="submit" class="sos-action">Ask SENSE</button><button type="button" id="uv-sos-sense-listen" class="sos-action">Start SENSE listening</button><button type="button" id="uv-sos-sense-stop" class="sos-action">Stop listening</button><p id="uv-sos-sense-reply" role="status" aria-live="polite" style="overflow-wrap:anywhere;white-space:pre-wrap"></p>';
+    const receipt=document.createElement('p');receipt.id='uv-sms-status';receipt.setAttribute('role','status');receipt.setAttribute('aria-live','polite');form.append(receipt);
+    host.insertBefore(form,host.querySelector('#unvox-sos-description')?.nextSibling||null);
+    form.onsubmit=e=>{e.preventDefault();const field=$('#uv-sos-sense-input'),raw=field.value.trim();if(!raw)return;if(processing||speaking){$('#uv-sos-sense-reply').textContent='SENSE is busy. Stop listening or try again after the response.';return;}field.value='';phase='command';void execute(()=>handle(raw));};
+    $('#uv-sos-sense-listen').onclick=()=>{if(processing||speaking)return;if(active)stopSession(false);phase='command';startSession('command');schedule(350);};
+    $('#uv-sos-sense-stop').onclick=()=>stopSession(false);
+    const overlay=$('#unvox-sos-overlay');new MutationObserver(()=>{if(overlay.hidden){sosApproval='';sosNext='';}}).observe(overlay,{attributes:true,attributeFilter:['hidden']});
+  }
+
+  // UNVOX PHASE 2 MODULE COMMANDS V1
+  // A wake greeting gets a single, short response. Keep command-only replies
+  // separate from the interruptible reader, dictated text and emergency flows.
+  const helloPrompt='Hello. What do you want to open?';
+  const wakeOnly=/^(?:hello|hey|hi) (?:sense|sence|cents|sens|sensei|scents|সেন্স|सेंस)$/u;
+  let navSpeaking=false, lastNavText='', lastNavAt=0, hintGiven=false;
+  function plain(text){return norm(String(text||'').normalize('NFKC'));}
+  function ordinaryCommand(){
+    return phase==='command'&&!sosVisible()&&!sosApproval&&!sosNext&&!localAlarmRunning();
+  }
+  function echoOfPrompt(text){
+    const s=plain(text);
+    if(!s)return false;
+    // Ignore the old prompt too, e.g. another stale tab still reading its menu.
+    if(/^(?:which section would you like to open|voice adapt insight memory relay|what do you want to open|hello what do you want to open)(?: |$)/.test(s))return true;
+    if(Date.now()-lastNavAt>4500)return false;
+    return s===lastNavText||(/^(?:vision|echo|voice|speak|motion|clarity|read) workspace opened$/.test(s));
+  }
+  async function navigationSpeech(text,locale='en-IN'){
+    navSpeaking=true;
+    lastNavText=plain(text);
+    const turn=session;
+    try{
+      // abort() returns before the recognizer has actually released the microphone.
+      // Wait for its end event, without blocking indefinitely on a broken device.
+      const previous=recognition;
+      const until=Date.now()+650;
+      if(previous)abortRecognition();
+      while(previous&&recognition===previous&&Date.now()<until&&turn===session){
+        await new Promise(resolve=>setTimeout(resolve,15));
+      }
+      if(turn!==session||document.hidden||mediaOwner||!ordinaryCommand())return;
+      if(previous&&recognition===previous){
+        setStatus(text);voiceDiagnostic('The microphone did not release. Stop and restart listening.');
+        return;
+      }
+      await talk(text,locale);
+    }
+    finally{lastNavAt=Date.now();navSpeaking=false;}
+  }
+  async function greet(){
+    conversationChoice=true;
+    hintGiven=true;
+    readingChunks=[];
+    if(panel)panel.hidden=false;
+    trigger?.setAttribute('aria-expanded','true');
+    await navigationSpeech(helloPrompt);
+  }
+  function directRoute(text,choosing=false){
+    const s=plain(text).replace(/^(?:(?:hello|hey|hi|ok|okay) )?(?:sense|sence|sens|scents|cents|sensei|সেন্স|सेंस) /u,'')
+      .replace(/^(?:please )?(?:(?:can|could|would|will) you )?(?:please )?/,'')
+      .replace(/(?: for me)?(?: please)?$/,'');
+    if(!s)return '';
+    if(/^(?:switch to|open) (?:this|that)(?: one)?$/.test(s)){
+      const el=document.activeElement?.closest?.('[data-uv2-open],[data-uv2-link]');
+      const selected=el?.dataset.uv2Open||el?.dataset.uv2Link;
+      if(selected==='voice')return 'speak';
+      return ['vision','echo','motion','clarity','read'].includes(selected)?selected:'';
+    }
+    const stripped=s.replace(/^(?:open up|open|show me|show|go to|take me to|switch over to|switch to|switch|launch|start|navigate to|bring up|i want to open|i want to switch to|ওপেন|ওপেন করো|সুইচ টু|ओपन|स्विच टू) (?:the |my )?/u,'');
+    const hasVerb=stripped!==s;
+    // On Voice, a standalone 'speak' still selects dictation outside the greeting.
+    if(!choosing && s==='speak' && (getPage()!=='voice'||$('#uv2-workspace')))return 'speak';
+    const name=stripped.replace(/ (?:page|workspace|work space|section|module|portion|tool|option|tab|screen|सेक्शन|সেকশন)$/u,'');
+    if(hasVerb||choosing){
+      // These aliases only match a whole destination, never an arbitrary sentence.
+      if(/^(?:voice|vois|voise|voic|voices|v o i c e|ভয়েস|ভয়েস|ভয়েস্|वॉइस|वॉइज़|वॉइस्|वॉइज|वॉयस|वाइस)$/u.test(name))return 'voice';
+      if((hasVerb||choosing)&&/^(?:boys|boy s|boyce|wise|voyce|vo ice|वाइस|बॉयज|বয়েস)$/u.test(name))return 'voice';
+      if(hasVerb&&/^(?:reed|rid)$/.test(name))return 'read';
+      if(hasVerb&&/^(?:eco|ecco)$/.test(name))return 'echo';
+      const found=navigationIntent('open '+name);
+      if(found&&['vision','echo','voice','speak','motion','clarity','read','insight','bridge'].includes(found))return found;
+    }
+    return navigationIntent(s,choosing);
+  }
+  function heardRoute(result){
+    const first=result[0].transcript.trim();
+    if(!ordinaryCommand()||!first||echoOfPrompt(first))return first;
+    if(directRoute(first,conversationChoice)||uv3VoiceIntent(first))return first;
+    // Recover a short reply only when the assistant just asked for a destination.
+    if(conversationChoice && /^(?:inset|incites|instite|onsite|spik|speek|foise|voiz|voys)$/u.test(plain(first)) &&
+       !/^(?:no|stop|cancel|yes|send|help|sos|alarm|emergency|share|delete|confirm|close|exit|home|adapt|memory|relay|settings|passport|profile|repeat|wait|listen|pause|dictate|read|open)$/u.test(plain(first)) &&
+       conversationIntent(first,true).kind==='none'){
+      const options=new Set();
+      for(let j=1;j<Math.min(result.length||1,4);j++){
+        const alias=plain(result[j]?.transcript);
+        if(/^(?:voice|insight|insights|speak)$/.test(alias))options.add(directRoute(alias,true));
+      }
+      if(options.size===1)return 'open '+[...options][0];
+    }
+    // Recover a misheard name only after a short, explicit navigation request.
+    // Never select an alternative for a confirmation, emergency, or dictated text.
+    const s=plain(first);
+    if(!/^(?:(?:hello|hey|hi) (?:sense|cents|sence) )?(?:please )?(?:open|go to|switch to|show|launch) [\p{L}\p{M}]+(?: (?:please|section|workspace|module))?$/u.test(s))return first;
+    if(/(?:^| )(?:no|not|dont|never|stop|cancel|sos|help|emergency|alarm|lifeline|call|memory|adapt|home|insight|relay|settings|profile|ace|passport|bridge|sms|message|share|send|delete)(?: |$)/.test(s))return first;
+    const candidates=new Set();
+    for(let j=1;j<Math.min(result.length||1,4);j++){
+      const other=plain(result[j]?.transcript);
+      if(!/^(?:(?:hello|hey|hi) (?:sense|cents|sence) )?(?:please )?(?:open|go to|switch to|show|launch) /.test(other))continue;
+      const dest=directRoute(other);
+      if(['vision','echo','voice','speak','motion','clarity','read','insight'].includes(dest))candidates.add(dest);
+    }
+    return candidates.size===1?'open '+[...candidates][0]:first;
+  }
+  function showWorkspace(target){
+    const w=$('#uv2-workspace');
+    if(!w||w.dataset.tool!==target)return false;
+    if(panel)panel.hidden=true;
+    trigger?.setAttribute('aria-expanded','false');
+    w.scrollIntoView?.({block:'start',behavior:'instant'});
+    w.querySelector('#uv2-title')?.focus?.({preventScroll:true});
+    return true;
+  }
+
+  // Navigation is separate from dictation, confirmations and emergency commands.
+  const routeNames={
+    vision:['vision','visual intelligence','image description','দৃষ্টি','ভিশন','विजन','विज़न','दृष्टि'],
+    echo:['echo','live captions','hearing assistance','ইকো','ক্যাপশন','इको','कैप्शन'],
+    insight:['insight','insights','in sight','in sights','inside','in side','in site','in sites','incite','insite','ইনসাইট','ইনসাইড','इनसाइट','इनसाइड'],
+    voice:['voice','voice page','voice composer','ভয়েস','ভয়েস','ভয়েস পেজ','वॉइस','वॉइस पेज','वॉइस वर्कस्पेस','वॉइस असिस्टेंट'],
+    speak:['speak','s p e a k','speak page','aac','a a c','alternative communication','quick phrases','phrase board','স্পিক','স্পীক','स्पीक','स्पिक'],
+    motion:['motion','motor accessibility','switch scanning','মোশন','मोशन'],
+    clarity:['clarity','cognitive assistance','guided tasks','ক্ল্যারিটি','क्लैरिटी'],
+    read:['read','read mode','reading','reading accessibility','reading assistant','রিড','रीड'],
+    lifeline:['lifeline','life line','লাইফলাইন','लाइफलाइन'],
+    bridge:['bridge','my passport','communication passport','accessibility passport','ব্রিজ','ब्रिज']
+  };
+  function navigationIntent(raw,choice=false){
+    const s=norm(String(raw||'').normalize('NFKC')).replace(/^(?:(?:hello|hey|hi|ok|okay) )?(?:sense|cents|sence|সেন্স|सेंस) /u,'')
+      .replace(/^(?:(?:could|can|would) you )?(?:please )?/u,'').replace(/(?: for me)?(?: please)?$/u,'');
+    if(/^(?:close|exit|dismiss|leave) (?:the |my |this |current )?(?:workspace|module|tool)$|^(?:ওয়ার্কস্পেস বন্ধ করো|वर्कस्पेस बंद करो)$/u.test(s))return 'close';
+    if(/^(?:close|exit|dismiss) (?:my |the )?(?:access dna|access d n a|ace|accessibility profile)$/.test(s))return 'closeProfile';
+    const first=s.replace(/^(?:open|launch|show|go to|take me to|switch to|navigate to|start|visit|খোলো|খুলুন|দেখাও|खोलो|खोलिए|दिखाओ|दिखाइए) (?:the )?/u,'');
+    const title=first.replace(/ (?:খোলো|খুলুন|খুলে দাও|দেখাও|खोलो|खोलिए|दिखाओ|दिखाइए|kholo|kholun)$/u,'');
+    if(!choice&&title===s)return '';
+    // Allow a short, exact destination after an explicit command or greeting.
+    const match=title.replace(/ (page|workspace|module|tool|section|ওয়ার্কস্পেস|वर्कस्पेस)$/u,'');
+    for(const [name,aliases] of Object.entries(routeNames)){
+      if(aliases.some(a=>norm(a.normalize('NFKC'))===match))return name;
+    }
+    return '';
+  }
+  async function navigateWorkspace(target){
+    conversationChoice=false;hintGiven=false;
+    readingChunks=[];
+    const workspace=$('#uv2-workspace');
+    if(target==='closeProfile'||(target==='close'&&!workspace&&$('#uv3-panel'))){
+      if(!$('#uv3-panel')||!window.UNVOXPhase3?.close)return talk('Access DNA is not open.');
+      window.UNVOXPhase3.close();
+      return convSay('Access DNA closed.','অ্যাক্সেস ডিএনএ বন্ধ হয়েছে।','एक्सेस डीएनए बंद हो गया।');
+    }
+    if(target==='close'){
+      if(!workspace||!window.UNVOXPhase2?.close)return talk('No standard workspace is open.');
+      window.UNVOXPhase2.close();
+      return convSay('Workspace closed.','ওয়ার্কস্পেস বন্ধ হয়েছে।','वर्कस्पेस बंद हो गया।');
+    }
+    if(target==='lifeline'){
+      // Use the ordinary panel opener only. No activation, sharing, location or confirmation.
+      const button=$('#unvox-sos-trigger');
+      if(!button||button.disabled)return talk('LIFELINE controls are unavailable on this page.');
+      button.click();
+      if(sosVisible())setStatus('LIFELINE controls open. No alert sent.');
+      else setStatus('Check the SOS control. LIFELINE opening is unconfirmed.');
+      return;
+    }
+    if(target==='bridge'){
+      const card=[...document.querySelectorAll('#uv-ability-suite .uv-suite-card')].find(c=>norm(c.querySelector('h3')?.textContent)==='bridge');
+      const opener=card && [...card.querySelectorAll('button,a[href]')].find(b=>
+        !b.disabled&&!b.closest('[hidden],[inert],[aria-hidden="true"]')&&
+        /^(?:open|launch|view|show) (?:my )?(?:bridge|(?:communication |accessibility )?passport)$/.test(norm(b.getAttribute('aria-label')||b.textContent)));
+      if(!opener){
+        if(card){card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'});}
+        return talk('I could not find an Open BRIDGE control on this page.');
+      }
+      opener.focus();opener.click();
+      return convSay('BRIDGE selected. Review your passport before sharing.','ব্রিজ বেছে নেওয়া হয়েছে। শেয়ার করার আগে যাচাই করুন।','ब्रिज चुना गया। साझा करने से पहले जाँचें।');
+    }
+    const mainPage=target==='voice'||target==='insight';
+    // Only the SPEAK workspace uses the historical 'voice' tool ID.
+    const tool=target==='speak'?'voice':target;
+    const name=target.toUpperCase();
+    const already=mainPage?(!workspace&&getPage()===target):workspace?.dataset.tool===tool;
+    if(mainPage){
+      if(!await navigate(target))return;
+      trigger?.setAttribute('aria-expanded','false');
+      const dest=target==='voice'?$('#message'):$('main h1');
+      if(dest&&target==='insight'&&!dest.hasAttribute('tabindex'))dest.tabIndex=-1;
+      dest?.focus?.({preventScroll:true});
+    }else if(!already&&!window.UNVOXPhase2?.open?.(tool)){
+      await navigationSpeech('I could not open '+name+'.');return;
+    }
+    if(!mainPage&&!showWorkspace(tool)){
+      await navigationSpeech('I could not find the '+name+' workspace.');return;
+    }
+    const label=target==='read'?'Reading':target[0].toUpperCase()+target.slice(1);
+    const locale=language();
+    const reply=locale==='bn-IN'?name+' খুলেছি।':locale==='hi-IN'?name+' खुल गया है।':
+      label+(already?' is already open.':' opened.');
+    await navigationSpeech(reply,locale);
+  }
+
+  async function uv2Handle(raw){
+    if(phase!=='command'||sosVisible()||sosApproval||sosNext||localAlarmRunning())return false;
+    const target=directRoute(raw,conversationChoice);
+    if(target){await navigateWorkspace(target);return true;}
+    if(!window.UNVOXPhase2)return false;
+    return !!(await window.UNVOXPhase2.imageCommand(raw));
+  }
+
+
+  async function handle(raw){if(await sosHandle(raw))return;if(await uv2Handle(raw))return;if(await conversationalHandle(raw))return;return legacyHandle(raw);}
+
+  async function legacyHandle(raw) {
+    if (await handleEmergencyVoice(raw)) return;
+
     const relayCmd=senseCommand(raw,phase);
     if (phase === 'command' && relayCmd === 'request help with memory') { await recallAssistance(); return; }
     if (phase === 'memory-review' && relayCmd !== 'stop listening') { await reviewMemory(raw,relayCmd); return; }
@@ -1088,10 +1809,12 @@
       return;
     }
 
-    await talk(
-      'I did not recognize that instruction. ' +
-      'Say speak, list buttons, read this page, or open a section.'
-    );
+    // Remain available without repeatedly speaking when ambient speech is unclear.
+    if(ordinaryCommand()){
+      if(!hintGiven)await askSection();
+      else setStatus('Listening. Say the workspace name or type a command.');
+      return;
+    }
   }
 
   function relayStatusText(d){return d.status==='accepted'?'A helper accepted your request.':d.status==='completed'?'Assistance was marked completed.':d.status==='unanswered'?'No helper accepted. Please seek alternative assistance.':d.status==='cancelled'?'Request cancelled.':d.status==='waiting'?(d.stage==='fallback_needed'?'No helper has accepted. Open Relay to find nearby assistance or use Personal SMS.':d.stage==='expanded'?'Searching within one point five kilometres.':'Searching within one kilometre.'):'No active assistance request.';}
@@ -1109,13 +1832,26 @@
         SENSE &#9662;
       </button>
 
-      <div id="uv-hf-panel" hidden>
+      <div id="uv-hf-panel" role="region" aria-label="SENSE hands-free assistant" hidden>
+        <button id="uv-hf-close" type="button" aria-label="Close SENSE panel">Close panel ×</button>
         <strong>SENSE / Hands-free assistant</strong>
 
         <p id="uv-hf-status" role="status" aria-live="polite">
           Not listening
         </p>
 
+        <div id="uv-hf-quick" role="group" aria-label="Open a section" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">
+          <button type="button" data-dest="voice" style="flex:1 1 72px;min-height:44px">Voice</button>
+          <button type="button" data-dest="insight" style="flex:1 1 72px;min-height:44px">Insight</button>
+          <button type="button" data-dest="speak" style="flex:1 1 72px;min-height:44px">Speak</button>
+        </div>
+        <button type="button" id="uv-hf-practice" aria-pressed="false" aria-describedby="uv-hf-practice-help" style="min-height:44px">Test five commands</button>
+        <small id="uv-hf-practice-help" style="display:block;white-space:normal">Repeat each English prompt once. You have ten seconds per reply. Practice opens nothing. Say “Cancel” to exit. The browser may process speech online.</small>
+        <p id="uv-hf-score" style="white-space:normal"></p>
+        <button type="button" id="uv-hf-check">Check microphone</button>
+        <meter id="uv-hf-level" hidden aria-label="Microphone input level" min="0" max="60" value="0" style="width:100%"></meter>
+        <button type="button" id="uv-hf-boost" aria-pressed="false" aria-describedby="uv-hf-level-note">Boost quiet speech</button>
+        <small id="uv-hf-level-note" role="status" style="display:block;white-space:normal;margin-bottom:8px">The four-second check stays on this device. Optional boost uses your microphone during this session with the browser’s speech service.</small>
         <label for="uv-hf-language" style="display:block;margin:8px 0 4px">Speech language</label>
         <select id="uv-hf-language" style="width:100%;min-height:36px;padding:6px;background:#103536;color:#fff;border:1px solid #82a9a4;border-radius:8px">
           <option value="adapt">Follow Adapt preference</option>
@@ -1133,6 +1869,13 @@
         <button type="button" id="uv-hf-bengali-test">Test Bengali voice</button>
 
         <p id="uv-hf-transcript"></p>
+        <div id="uv-hf-conversation-response" role="log" aria-live="polite" aria-relevant="additions" aria-label="SENSE replies" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto"></div>
+        <form id="uv-hf-conversation-form">
+          <label for="uv-hf-conversation-input">Ask SENSE by typing</label>
+          <input id="uv-hf-conversation-input" type="text" maxlength="600" autocomplete="off" placeholder="How can I help?" style="width:100%;min-height:44px;background:#103536;color:#fff;border:1px solid #82a9a4;border-radius:8px;padding:8px">
+          <button type="submit">Send to SENSE</button>
+        </form>
+        <p id="uv-hf-mic-diagnostic" role="status" aria-live="polite" style="font-size:12px;overflow-wrap:anywhere">Microphone: not started. Select a language and press Start listening.</p>
         <p id="uv-hf-memory-preview" hidden role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
         <button type="button" id="uv-hf-memory-help">Request help with Geniffy memory</button>
         <small>Optional: recall a saved preference, review a suggested request, then confirm. Nothing is sent during recall.</small>
@@ -1149,7 +1892,7 @@
           Read available controls
         </button>
 
-        <small>Microphone access is required. Say
+        <small>Say “Hello SENSE, open Insight” or “Hello SENSE, open Voice”. For quick phrases, say “Open Speak”. Closing this panel keeps your session active. Say
         "stop listening" to end your session.</small>
       </div>
     `;
@@ -1158,9 +1901,16 @@
 
     trigger = $('#uv-hf-trigger');
     panel = $('#uv-hf-panel');
+    panel.dataset.senseCommands='practice-v1';
+    setupShortcuts();
+    $('#uv-hf-check').onclick=()=>void useInput('test');
+    $('#uv-hf-boost').onclick=()=>void useInput('boost');
     status = $('#uv-hf-status');
     transcript = $('#uv-hf-transcript');
+    panel.style.maxHeight='min(70dvh, 520px)';
+    panel.style.overflowY='auto';
     $('#uv-hf-memory-help').onclick = () => {
+      if(practice)finishPractice();
       if (!active || phase !== 'command') { setStatus('Start listening and finish or cancel your current instruction first.'); return; }
       void execute(recallAssistance);
     };
@@ -1202,17 +1952,39 @@
 
 
     trigger.onclick = () => {
+      if(practice)finishPractice();
+      if(audioInput?.kind==='test')releaseInput('Microphone check cancelled.');
       panel.hidden = !panel.hidden;
       trigger.setAttribute('aria-expanded', String(!panel.hidden));
 
-      if (!panel.hidden && !active) {
+      if (!panel.hidden && mediaOwner) {
+        setStatus('SENSE paused while another tool uses audio. Stop that tool or choose Start listening to switch.');
+      } else if (!panel.hidden && !active) {
         startSession();
       }
     };
 
-    $('#uv-hf-start').onclick = () => startSession();
+    $('#uv-hf-start').onclick = () => {
+      if (processing || speaking) { voiceDiagnostic('SENSE is finishing a response. Wait until Listening appears or press Stop listening.'); return; }
+      if (active) { stopSession(false); }
+      voiceDiagnostic('Starting command recognition: '+language());
+      startSession('command');
+      schedule(350);
+    };
     $('#uv-hf-stop').onclick = () => stopSession();
+    $('#uv-hf-close').onclick = () => {if(!panel.hidden)trigger.click();trigger.focus();};
+    $('#uv-hf-conversation-form').onsubmit = event => {
+      event.preventDefault();
+      const input = $('#uv-hf-conversation-input');
+      const text = input.value.trim();
+      if (!text) return;
+      if (processing || speaking) { setStatus('Please wait for the current response or stop listening.'); return; }
+      input.value = '';
+      if (transcript) transcript.textContent = 'You: '+text;
+      void execute(()=>handle(text));
+    };
     $('#uv-hf-help').onclick = () => {
+      if(practice)finishPractice();
       void execute(listButtons);
     };
 
@@ -1221,30 +1993,14 @@
       const button = event.target.closest('button');
       if (!button) return;
 
-      if (button.id === 'mic-toggle') {
+      if (button.id==='mic-stop' && active)stopSession(false);
+      if (button.id==='mic-toggle' && active && phase==='dictation'){
         event.preventDefault();
         event.stopImmediatePropagation();
-
-        if (active && phase === 'dictation') {
-          stopSession();
-        } else {
-          startSession('dictation');
-        }
+        stopSession(false);
       }
-
-      if (button.id === 'mic-stop') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        stopSession();
-      }
-
-      if (event.isTrusted &&
-          button.dataset.mode === 'speak') {
-        queueMicrotask(() => startSession('dictation'));
-      }
-
       if (active &&
-          ['say','speak-message'].includes(button.id)) {
+          !$('#composer-neural')?.checked && ['say','speak-message'].includes(button.id)) {
         event.preventDefault();
         event.stopImmediatePropagation();
 
@@ -1260,6 +2016,7 @@
 
     // Keep existing UI help text accurate after page re-rendering.
     function syncHelp() {
+      mountSOSCommands();
       const help = $('#mode-help');
 
       if (help && help.textContent.includes(
@@ -1295,4 +2052,201 @@
   } else {
     mount();
   }
+
+  // UNVOX WAKE WORD V1
+  // Standby uses browser speech recognition, never forwards standby transcripts to UNVOX.
+  (() => {
+    const WakeRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const pref = 'unvox_sense_wake_v1';
+    let armed = false, rec = null, ending = false, pending = null, retryAt = 0, errors = 0;
+    let checkbox, info, timer, rearm;
+    const originalStart = startSession;
+    const originalStop = stopSession;
+    stopSession = function(announce=true){pending=null;return originalStop(announce);};
+
+    function report(text) { if(info && info.textContent !== text) info.textContent = text; }
+    function save(value){ try { localStorage.setItem(pref, value?'1':'0'); } catch {} }
+    function stopWake(){ if(rec && !ending){ ending=true; try {rec.abort();} catch { ending=false; rec=null; } } }
+    function disable(message){armed=false;pending=null;save(false);if(checkbox)checkbox.checked=false;stopWake();report(message);}
+    // Standby only recognizes a greeting, or a greeting plus a short, allowlisted
+    // navigation command. Never replay arbitrary standby audio into command mode.
+    function wakeIntent(text){
+      const m=plain(text).match(/^(?:hello|hey|hi) (?:sense|cents|sence|sens|scents|sensei)(?: (.+))?$/);
+      if(!m||echoOfPrompt(text))return null;
+      if(!m[1])return {mode:'command'};
+      const route=directRoute(m[1],/^(?:insight|insights|inside|voice|speak)$/.test(m[1]));
+      if(!['vision','echo','voice','speak','motion','clarity','read','insight','bridge'].includes(route))return null;
+      return {mode:'command',route};
+    }
+    function busy(){
+      return active||recognition||speaking||processing||!!mediaOwner||window.speechSynthesis?.speaking||
+        sosVisible()||localAlarmRunning()||sosApproval||sosNext||
+        !!document.querySelector('#mic-toggle[aria-pressed="true"]');
+    }
+    window.addEventListener('unvox-media',({detail})=>{
+      if(detail==='sense'||typeof detail!=='string'||detail.startsWith('release-'))return;
+      pending=null;
+      stopWake();
+    });
+    window.addEventListener('unvox-mic-handoff',({detail})=>{
+      if(!detail?.waitUntil)return;
+      const until=Date.now()+1600;
+      detail.waitUntil(new Promise(resolve=>{
+        function check(){
+          if(!rec&&!recognition)return resolve(true);
+          if(Date.now()>=until)return resolve(false);
+          setTimeout(check,25);
+        }
+        check();
+      }));
+    });
+    function launch(next){
+      if(document.hidden||!next)return;
+      if(typeof next==='string'){originalStart(next);return;}
+      if(!armed||busy())return;
+      // A bare wake phrase gets exactly one greeting before recognition starts.
+      // Start with just the route, then follow the usual post-response
+      // listening cycle. Do not start two recognizers on the same microphone.
+      session++;active=true;failures=0;phase='command';initialPrompt='';
+      updateUI();
+      void execute(()=>next.route?navigateWorkspace(next.route):greet());
+    }
+
+    // Release standby before starting an ordinary SENSE session.
+    startSession = function(mode='command'){
+      if(rec){pending=mode;stopWake();if(!rec){const next=pending;pending=null;if(next)launch(next);}return;}
+      launch(mode);
+    };
+    function tick(){
+      if(!armed || document.hidden){stopWake();return;}
+      if(busy()){stopWake();report('Wake word paused while an assistant or device tool is active.');return;}
+      if(rec || pending || Date.now()<retryAt)return;
+      if(!WakeRecognition){disable('Wake word unavailable in this browser.');return;}
+      const r=new WakeRecognition();rec=r;ending=false;
+      r.lang='en-IN';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
+      r.onstart=()=>{if(rec===r&&!ending)report('Standby listening: say Hello SENSE.');};
+      r.onresult=e=>{
+        if(rec!==r||ending||!armed||document.hidden||busy())return;
+        for(let i=e.resultIndex;i<e.results.length;i++){
+          const list=e.results[i];
+          if(!list.isFinal)continue;
+          let next=wakeIntent(list[0].transcript);
+          // Preserve an explicit wake phrase and use only unambiguous navigation.
+          const phrase=plain(list[0].transcript);
+          if(!next && /^(?:hello|hey|hi) (?:sense|cents|sence|sens|scents|sensei) (?:open|switch to) [a-z]+$/.test(phrase)
+             && !/ (?:sos|stop|help|no|cancel|emergency|delete|alarm|send|share|lifeline|call|memory|adapt|home|relay|settings|profile|passport|message|confirm)$/.test(phrase)){
+            const alternatives=new Set();
+            for(let j=1;j<Math.min(list.length||1,4);j++){
+              const candidate=wakeIntent(list[j].transcript)?.route;
+              if(['voice','speak','insight'].includes(candidate))alternatives.add(candidate);
+            }
+            if(alternatives.size===1)next={mode:'command',route:[...alternatives][0]};
+          }
+          if(next){
+            errors=0;pending=next;
+            const p=document.getElementById('uv-hf-panel');
+            const b=document.getElementById('uv-hf-trigger');
+            if(!next.route){
+              if(p)p.hidden=false;if(b)b.setAttribute('aria-expanded','true');
+            }
+            report('Wake word detected. Starting SENSE…');stopWake();break;
+          }
+        }
+      };
+      r.onerror=e=>{
+        if(rec!==r)return;
+        if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){
+          disable('Wake word unavailable: '+e.error+'. Check browser microphone permissions and enable again.');
+        }else if(e.error!=='aborted'&&e.error!=='no-speech'){
+          errors++;retryAt=Date.now()+Math.min(30000,1000*2**errors);
+          report('Wake recognition interrupted: '+e.error+'.');
+          if(errors>=4)disable('Wake recognition stopped after repeated errors. Enable again to retry.');
+        }
+      };
+      r.onend=()=>{
+        if(rec!==r)return;
+        rec=null;ending=false;retryAt=Math.max(retryAt,Date.now()+100);
+        const next=pending;pending=null;
+        if(next&&!document.hidden)launch(next);
+        else if(armed&&!document.hidden&&!busy()){
+          clearTimeout(rearm);rearm=setTimeout(tick,110);
+        }
+      };
+      try{r.start();report('Starting wake-word microphone…');}catch(e){rec=null;ending=false;errors++;retryAt=Date.now()+3000;report('Could not start wake recognition: '+e.message);if(errors>=4)disable('Wake recognition could not start. Enable again to retry.');}
+    }
+    function mountWake(){
+      const host=document.getElementById('uv-hf-panel');
+      if(!host || host.querySelector('#uv-wake-enable'))return;
+      const box=document.createElement('div');box.id='uv-wake-settings';
+      box.style.cssText='margin:12px 0;padding:12px;border:1px solid #668b88;border-radius:12px;display:grid;gap:8px;white-space:normal';
+      const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:8px;min-height:44px';
+      checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='uv-wake-enable';checkbox.style.cssText='width:22px;height:22px;flex:none';
+      label.append(checkbox,document.createTextNode('Enable “Hello SENSE” wake word'));
+      const privacy=document.createElement('small');privacy.textContent='When enabled, the browser listens in standby while this page is visible. Browser speech recognition may send audio to its online service. Turn this off to stop standby. Active commands can still be stopped separately.';
+      info=document.createElement('p');info.id='uv-wake-status';info.setAttribute('role','status');info.setAttribute('aria-live','polite');
+      box.append(label,privacy,info);const statusEl=host.querySelector('#uv-hf-status');if(statusEl)statusEl.after(box);else host.prepend(box);
+      checkbox.checked=armed;report(armed?'Wake word enabled.':'Wake word off.');
+      checkbox.addEventListener('change',()=>{
+        if(!checkbox.checked){disable('Wake word off.');return;}
+        if(!WakeRecognition){disable('Wake word unavailable in this browser.');return;}
+        armed=true;save(true);errors=0;retryAt=0;
+        if(active){stopSession(false);report('Preparing standby. Say Hello SENSE when ready.');}
+        tick();
+      });
+      if(!WakeRecognition){checkbox.disabled=true;report('Wake word unavailable in this browser.');}
+    }
+    function boot(){
+      try{armed=localStorage.getItem(pref)==='1';}catch{}
+      mountWake();timer=setInterval(()=>{mountWake();tick();},750);tick();
+      document.addEventListener('visibilitychange',()=>{if(document.hidden){pending=null;stopWake();}else tick();});
+      window.addEventListener('pagehide',()=>{pending=null;clearTimeout(rearm);stopWake();clearInterval(timer);timer=null;});
+      window.addEventListener('pageshow',()=>{if(!timer){timer=setInterval(()=>{mountWake();tick();},750);tick();}});
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+  })();
+
+
+
+  // UNVOX PHASE 3 SENSE COMMAND V2
+  const uv3OriginalHandle=handle;
+  function uv3VoiceIntent(raw){
+    let s=String(raw||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
+    s=s.replace(/\bd\s+n\s+a\b/g,'dna').replace(/\ba\s+c\s+e\b/g,'ace');
+    s=s.replace(/^(?:(?:hello|hey|hi)\s+)?(?:sense|sence|cents)\s+/,'');
+    const target=/(?:\baccess\s*(?:dna|d n a|dina|d n ay|dee en ay)\b|\baccessibility\s+(?:dna|profile)\b|\bmy\s+access\s+profile\b|\bace\b|\badaptive continuity(?: engine)?\b)/.test(s);
+    const nav=/\b(?:open|show|launch|visit|go to|take me to|bring up|access|navigate to|start)\b/.test(s);
+    return target && (nav || /^(?:my\s+)?(?:access\s*dna|ace|adaptive continuity(?: engine)?)(?:\s+(?:and ace|please|section|page))?$/.test(s));
+  }
+  handle=async function(raw){
+    const safe=phase==='command' && !(typeof sosVisible==='function'&&sosVisible()) && !(typeof localAlarmRunning==='function'&&localAlarmRunning()) && !(typeof sosApproval!=='undefined'&&sosApproval) && !(typeof sosNext!=='undefined'&&sosNext);
+    if(safe){
+      if(echoOfPrompt(raw))return;
+      if(practice){practiceNote('Cancel the test to use typed commands.');return;}
+      if(/^(?:test commands|test five commands|practice commands)$/.test(plain(raw)))return beginPractice();
+      if(wakeOnly.test(plain(raw)))return greet();
+      const target=directRoute(raw,conversationChoice);
+      if(target)return navigateWorkspace(target);
+      if(/^(?:stop listening|stop assistant|exit assistant|stop sense)$/.test(senseCommand(raw,phase))){
+        stopSession();return;
+      }
+    }
+    if(safe&&/(?:^| )(?:do not|don t|dont|never|not|example|i said|you said|করো না|করবেন না|मत|नहीं करना)(?: |$)/u.test(norm(raw))&&uv3VoiceIntent(raw))return;
+    if(!safe || !uv3VoiceIntent(raw)) return uv3OriginalHandle(raw);
+    const voiceSession=active?session:null;
+    if(typeof conversationChoice!=='undefined') conversationChoice=false;
+    if(typeof window.UNVOXPhase2?.close==='function' && document.getElementById('uv2-workspace'))window.UNVOXPhase2.close();
+    if(!document.getElementById('uv-ability-suite')){
+      const home=document.querySelector('[data-go="landing"]');
+      if(home)home.click();else location.hash='#landing';
+    }
+    let opened=false;
+    for(let i=0;i<35;i++){
+      if(document.hidden || (voiceSession!==null&&(!active||session!==voiceSession)) || (typeof sosVisible==='function'&&sosVisible())) return;
+      if(typeof window.UNVOXPhase3?.open==='function' && window.UNVOXPhase3.open()){opened=true;break;}
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(typeof talk==='function')await talk(opened?'Access DNA and ACE opened. You can now review your accessibility preferences.':'I understood Access DNA, but the workspace could not open. Please refresh UNVOX and check the Phase 3 installation.');
+  };
+
+
 })();

@@ -124,9 +124,9 @@
       story.innerHTML = markup;
     }
 
-    if (story.previousElementSibling !== landing) {
-      landing.insertAdjacentElement('afterend', story);
-    }
+    // UNVOX INTEGRATED REPAIR V1
+    const anchor = landing.parentElement?.querySelector('#uv-ability-suite') || landing;
+    if (story.previousElementSibling !== anchor) anchor.after(story);
   }
 
   function boot() {
