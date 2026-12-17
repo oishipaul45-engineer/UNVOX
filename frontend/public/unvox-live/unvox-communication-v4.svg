@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-labelledby="title" fill="none">
+<title id="title">UNVOX — a raised hand and a sound wave inside a U-shaped speech bubble</title>
+<defs>
+  <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#bbffea"/><stop offset=".14" stop-color="#60f0c8"/>
+    <stop offset=".39" stop-color="#17baaf"/><stop offset=".59" stop-color="#11878d"/>
+    <stop offset=".82" stop-color="#78c0c1"/><stop offset="1" stop-color="#dfedff"/>
+  </linearGradient>
+  <radialGradient id="sea" gradientUnits="userSpaceOnUse" cx="81" cy="78" r="37">
+    <stop stop-color="#eaffff"/><stop offset=".4" stop-color="#74ffdc"/><stop offset="1" stop-color="#37dfc5" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="silver" gradientUnits="userSpaceOnUse" cx="21" cy="80" r="29">
+    <stop stop-color="#f1faff"/><stop offset=".53" stop-color="#a4cad7"/><stop offset="1" stop-color="#91afbe" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="palm" x1="0" x2=".2" y1="0" y2="1">
+    <stop stop-color="#f0fff8"/><stop offset=".65" stop-color="#b5ffe0"/><stop offset="1" stop-color="#64dfc7"/>
+  </linearGradient>
+  <path id="u" d="M2 12C2 6 6 3 12 3C20 3 23 9 19 14C16 18 15 20 15 27V51C15 68 30 81 50 81C70 81 85 68 85 51V27C85 20 84 18 81 14C77 9 80 3 88 3C94 3 98 6 98 12V51C98 76 77 94 50 94C40 94 32 92 25 88L8 97Q5 98 6 95L12 78C5 70 2 61 2 51Z"/>
+</defs>
+<path fill="url(#palm)" d="M36 84V75Q36 71 32 66L19.8 49.4C17 45.2 21.6 41.9 24.9 45.3L29 49V26.8a2.7 2.7 0 0 1 5.4 0V42Q34.4 44 36 44Q37.6 44 37.6 42V21.1a2.8 2.8 0 0 1 5.6 0V42Q43.2 44 44.8 44Q46.4 44 46.4 42V24.6a2.7 2.7 0 0 1 5.4 0V43Q51.8 45 53.4 45Q55 45 55 43V31.8a2.5 2.5 0 0 1 5 0V53C60 60 58 63 54 68Q51 71 51 76V84Z"/>
+<g stroke="#adffdf" stroke-width="4.8" stroke-linecap="round">
+  <path d="M65.8 43v10M73 35v26M80.2 40v16"/>
+</g>
+<use href="#u" fill="url(#frame)"/><use href="#u" fill="url(#sea)"/><use href="#u" fill="url(#silver)"/>
+</svg>
