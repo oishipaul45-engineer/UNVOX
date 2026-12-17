@@ -1,3 +1,26 @@
+/* UNVOX dashboard circular badge v2 */
+;(() => {
+  const id = 'uv-dashboard-badge-v2';
+  if (document.getElementById(id)) return;
+  const badge = new Image();
+  badge.onload = () => {
+    if (document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = `
+      body button#uv-dashboard-button > span.uv-logo {
+        background: transparent url("/unvox-live/unvox-circular-badge.png") center / contain no-repeat !important;
+        border-radius: 50% !important;
+        box-shadow: none !important;
+        border-color: transparent !important;
+      }
+      body button#uv-dashboard-button > span.uv-logo::before,
+      body button#uv-dashboard-button > span.uv-logo::after { content: none !important; }
+    `;
+    document.head.appendChild(style);
+  };
+  badge.src = '/unvox-live/unvox-circular-badge.png';
+})();
 
 /* UNVOX PHASE 1 */
 (()=>{
